@@ -144,7 +144,10 @@ export type QueuePreview = components["schemas"]["QueuePreview"];
 export type ImportPostsCsvRequest = components["schemas"]["ImportPostsCsvRequest"];
 export type ImportRowResult = components["schemas"]["ImportRowResult"];
 export type ImportPostsCsvResult = components["schemas"]["ImportPostsCsvResult"];
+export type WorkspaceMember = components["schemas"]["WorkspaceMember"];
+export type Workspace = components["schemas"]["Workspace"];
 
+export type WorkspaceGetResponse = operations["workspace_get"]["responses"][200]["content"]["application/json"];
 export type PlatformsListQuery = NonNullable<operations["platforms_list"]["parameters"]["query"]>;
 export type PlatformsListResponse = operations["platforms_list"]["responses"][200]["content"]["application/json"];
 export type PostsListQuery = NonNullable<operations["posts_list"]["parameters"]["query"]>;

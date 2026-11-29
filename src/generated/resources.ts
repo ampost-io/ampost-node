@@ -5,6 +5,24 @@ import { encodePathParam } from "../core.js";
 import type { PagePromise } from "../pagination.js";
 import type * as types from "./types.js";
 
+/** `workspaces` operations. */
+export class Workspaces {
+  constructor(protected readonly transport: Transport) {}
+
+  /**
+   * Get the current workspace
+   *
+   * Return the workspace this key or connection acts in: its `id`, `name` and whether it is your `personal` one, your `userId` and `role` there, `access` (the scopes and platform sets this call may use, already narrowed to your role) and its `members` with their user id, name, email and role. Every post, account and platform set you reach belongs to this workspace; a key or connection works in one workspace only, so to act in another, use a key made there. A post's `createdBy` is one of the members' `userId`: use this to say who created a post. Any valid key may call it.
+   *
+   * MCP tool: `workspace_get`. Key scope: none (any key).
+   *
+   * `GET /api/workspaces/current`
+   */
+  workspaceGet(options?: RequestOptions): Promise<types.WorkspaceGetResponse> {
+    return this.transport.request<types.WorkspaceGetResponse>({ method: "GET", path: "/api/workspaces/current" }, options);
+  }
+}
+
 /** `platforms` operations. */
 export class Platforms {
   constructor(protected readonly transport: Transport) {}
@@ -627,6 +645,7 @@ export class Feedback {
 
 /** Every resource of the API, one property per tag. `Ampost` extends this. */
 export abstract class AmpostResources implements Transport {
+  readonly workspaces: Workspaces = new Workspaces(this);
   readonly platforms: Platforms = new Platforms(this);
   readonly posts: Posts = new Posts(this);
   readonly media: Media = new Media(this);
@@ -643,6 +662,7 @@ export abstract class AmpostResources implements Transport {
 
 /** Every operation, for tests and tooling. */
 export const OPERATIONS = [
+  { operationId: "workspace_get", resource: "workspaces", method: "workspaceGet", httpMethod: "GET", path: "/api/workspaces/current", idempotent: false, paginated: false },
   { operationId: "platforms_list", resource: "platforms", method: "list", httpMethod: "GET", path: "/api/platforms", idempotent: false, paginated: true },
   { operationId: "posts_list", resource: "posts", method: "list", httpMethod: "GET", path: "/api/posts", idempotent: false, paginated: true },
   { operationId: "posts_create", resource: "posts", method: "create", httpMethod: "POST", path: "/api/posts", idempotent: true, paginated: false },
