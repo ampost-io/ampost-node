@@ -62,7 +62,7 @@ export interface paths {
         put?: never;
         /**
          * Create, schedule or publish a post
-         * @description Create a post for one or more platforms. `targets` lists platform sets, each with its platforms; omit `platformSetId` for your default set. List several sets to reach several accounts of the same platform in one post (each set holds one account per platform); `platformPosts` then has one entry per account. Without `scheduledFor` it is a draft; set `publishNow` to publish it right away, or `scheduledFor` to publish later. `media` items are public URLs with a required `type` (REST also accepts multipart file uploads up to 4 MB per request; for larger files or files on the user's device use media_upload_create). Use `options.<platform>` for per-platform text and settings. `firstComment` is posted as a comment (a reply on X, Threads and Bluesky) on each new post right after it publishes; a failed comment leaves the post published with `platformPosts[].firstComment.status` failed. `thread` adds follow-up posts on X, Bluesky and Threads, each a reply to the one before (results in `platformPosts[].thread`). Call platforms_list (GET /api/platforms) for each platform's limits, placements and options.
+         * @description Create a post for one or more platforms. `targets` lists platform sets, each with its platforms; omit `platformSetId` for your default set. List several sets to reach several accounts of the same platform in one post (each set holds one account per platform); `platformPosts` then has one entry per account. Without `scheduledFor` it is a draft; set `publishNow` to publish it right away, or `scheduledFor` to publish later. `media` items are public URLs with a required `type` (REST also accepts multipart file uploads up to 4 MB per request; for larger files or files on the user's device use media_upload_create). Use `options.<platform>` for per-platform text and settings. `firstComment` is posted as a comment (a reply on X, Threads and Bluesky) on each new post right after it publishes; a failed comment leaves the post published with `platformPosts[].firstComment.status` failed. `thread` adds follow-up posts on X, Bluesky and Threads, each a reply to the one before (results in `platformPosts[].thread`). Call platforms_list (GET /api/platforms) for each platform's limits, placements and options. In approval mode, a drafts-only key or an Editor gets a draft that waits for an approver instead (see posts_submit).
          *
          *     MCP tool: `posts_create`. Key scope: `posts:write`.
          */
@@ -135,7 +135,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a post
-         * @description Discard a post that has not been published, including a scheduled one. The post stays readable with status `discarded`, and its media in Ampost storage is deleted. To take a published post down from the platforms, use posts_unpublish. Returns the discarded post. 404 POST_NOT_FOUND for an id that is not yours; 409 INVALID_STATUS_TRANSITION for a post that is posting, published, discarded or deleted.
+         * @description Discard a post that has not been published, including a scheduled one. The post stays readable with status `discarded`, and its media in Ampost storage is deleted. To take a published post down from the platforms, use posts_unpublish. Returns the discarded post. 404 POST_NOT_FOUND for an id that is not yours; 409 INVALID_STATUS_TRANSITION for a post that is posting, published, discarded or deleted. In approval mode, a key or member whose posts need approval discards only drafts (403 APPROVAL_REQUIRED otherwise).
          *
          *     MCP tool: `posts_delete`. Key scope: `posts:write`.
          */
@@ -144,7 +144,7 @@ export interface paths {
         head?: never;
         /**
          * Update a post
-         * @description Change a draft or scheduled post. Send only the fields to change; `media` and `targets` replace the whole list (accounts the post keeps keep their results). `options` is merged per platform: each `options.<platform>` you send replaces that platform's options as a whole, `null` removes them, and other platforms keep theirs. Set `scheduledFor` to null to turn a scheduled post back into a draft. To change the text of a published post, use posts_edit_published. Returns the updated post. 404 POST_NOT_FOUND for an id that is not yours; 409 INVALID_STATUS_TRANSITION unless the post is a draft, scheduled or queued.
+         * @description Change a draft or scheduled post. Send only the fields to change; `media` and `targets` replace the whole list (accounts the post keeps keep their results). `options` is merged per platform: each `options.<platform>` you send replaces that platform's options as a whole, `null` removes them, and other platforms keep theirs. Set `scheduledFor` to null to turn a scheduled post back into a draft. To change the text of a published post, use posts_edit_published. Returns the updated post. 404 POST_NOT_FOUND for an id that is not yours; 409 INVALID_STATUS_TRANSITION unless the post is a draft, scheduled or queued. In approval mode, a key or member whose posts need approval changes only drafts, and `scheduledFor` submits the draft for approval at that time (see posts_submit); an approver who sets `scheduledFor` on a waiting post approves it.
          *
          *     MCP tool: `posts_update`. Key scope: `posts:write`.
          */
@@ -162,7 +162,7 @@ export interface paths {
         put?: never;
         /**
          * Publish a post now
-         * @description Publish a draft or scheduled post to all its accounts now. Check `platformPosts` for each account's result; an account with a video may stay `processing` (the platform is still processing it) for a few minutes before it is `published`; follow it with posts_get. To publish later, set `scheduledFor` with posts_update instead; to publish again to accounts that failed, use posts_retry. 404 POST_NOT_FOUND for an id that is not yours; 409 INVALID_STATUS_TRANSITION for a post that is posting, published, discarded or deleted.
+         * @description Publish a draft or scheduled post to all its accounts now. Check `platformPosts` for each account's result; an account with a video may stay `processing` (the platform is still processing it) for a few minutes before it is `published`; follow it with posts_get. To publish later, set `scheduledFor` with posts_update instead; to publish again to accounts that failed, use posts_retry. 404 POST_NOT_FOUND for an id that is not yours; 409 INVALID_STATUS_TRANSITION for a post that is posting, published, discarded or deleted. In approval mode, a key or member whose posts need approval gets 403 APPROVAL_REQUIRED (use posts_submit), and publishing a post that waits for approval approves it (403 APPROVER_ROLE_REQUIRED for anyone but an approver).
          *
          *     MCP tool: `posts_publish`. Key scope: `posts:write`.
          */
@@ -233,6 +233,72 @@ export interface paths {
          *     MCP tool: `posts_retry`. Key scope: `posts:write`.
          */
         post: operations["posts_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/posts/{postId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit a draft for approval
+         * @description Submit a draft for approval, with `proposedFor`, the time it should publish (null: as soon as it is approved; omitted: the time proposed before, if any). The post stays a draft with `approval.status` `pending`, and the workspace's approvers are emailed. Approving schedules it at `proposedFor`, or publishes it at once when the time has passed. Submit again after a rejection (read `approval.reason`) or a change: it asks again. Works with a drafts-only key (`posts:propose`). 409 INVALID_STATUS_TRANSITION unless the post is a draft. Approval mode is a workspace setting ("Posts need approval", Owner and Admin) being rolled out; where it is not on, these operations answer 404 NOT_FOUND. A waiting post stays a `draft` with `approval.status` `pending` and nothing publishes it by itself; Owners, Admins and Approvers with access to all its accounts approve or reject it. Webhooks: `post.approval_requested`, `post.approved`, `post.rejected`.
+         *
+         *     MCP tool: `posts_submit`. Key scope: `posts:write`.
+         */
+        post: operations["posts_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/posts/{postId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a waiting post
+         * @description Approve a post that waits for approval: it is scheduled at its `approval.proposedFor`, or published now when no time was proposed or the time has passed (check `platformPosts` as after posts_publish). Plan limits apply as when you schedule or publish. 403 APPROVER_ROLE_REQUIRED unless you are an Owner, Admin or Approver of the workspace; 409 NOT_PENDING_APPROVAL when the post does not wait for approval. Approval mode is a workspace setting ("Posts need approval", Owner and Admin) being rolled out; where it is not on, these operations answer 404 NOT_FOUND. A waiting post stays a `draft` with `approval.status` `pending` and nothing publishes it by itself; Owners, Admins and Approvers with access to all its accounts approve or reject it. Webhooks: `post.approval_requested`, `post.approved`, `post.rejected`.
+         *
+         *     MCP tool: `posts_approve`. Key scope: `posts:write`.
+         */
+        post: operations["posts_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/posts/{postId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a waiting post
+         * @description Reject a post that waits for approval, with a `reason` its author reads in `approval.reason`. The post stays a draft, to change and submit again. 403 APPROVER_ROLE_REQUIRED unless you are an Owner, Admin or Approver of the workspace; 409 NOT_PENDING_APPROVAL when the post does not wait for approval. Approval mode is a workspace setting ("Posts need approval", Owner and Admin) being rolled out; where it is not on, these operations answer 404 NOT_FOUND. A waiting post stays a `draft` with `approval.status` `pending` and nothing publishes it by itself; Owners, Admins and Approvers with access to all its accounts approve or reject it. Webhooks: `post.approval_requested`, `post.approved`, `post.rejected`.
+         *
+         *     MCP tool: `posts_reject`. Key scope: `posts:write`.
+         */
+        post: operations["posts_reject"];
         delete?: never;
         options?: never;
         head?: never;
@@ -638,7 +704,7 @@ export interface paths {
         put?: never;
         /**
          * Create a webhook
-         * @description Send events to an https URL. Ampost POSTs each event as JSON, signed with the webhook's secret (`Ampost-Signature`), and retries a failed delivery 7 times (1 min, 5 min, 30 min, 2 h, 6 h, 12 h and 24 h). After 5 deliveries in a row fail all retries the webhook is turned off. At most 10 webhooks. The response is the only one with the full `secret`: store it now. Revoking the key or app that created the webhook turns it off. Events: post.scheduled, post.unscheduled, post.discarded, post.published, post.partial, post.failed, post.platform.published, post.platform.failed, post.platform.deleted, post.platform.edited, account.connected, account.disconnected, account.needs_reconnect, analytics.synced. Webhooks see every platform set, so keys restricted to some sets get 403 PLATFORM_SET_NOT_ALLOWED.
+         * @description Send events to an https URL. Ampost POSTs each event as JSON, signed with the webhook's secret (`Ampost-Signature`), and retries a failed delivery 7 times (1 min, 5 min, 30 min, 2 h, 6 h, 12 h and 24 h). After 5 deliveries in a row fail all retries the webhook is turned off. At most 10 webhooks. The response is the only one with the full `secret`: store it now. Revoking the key or app that created the webhook turns it off. Events: post.scheduled, post.unscheduled, post.discarded, post.published, post.partial, post.failed, post.platform.published, post.platform.failed, post.platform.deleted, post.platform.edited, post.approval_requested, post.approved, post.rejected, account.connected, account.disconnected, account.needs_reconnect, analytics.synced. Webhooks see every platform set, so keys restricted to some sets get 403 PLATFORM_SET_NOT_ALLOWED.
          *
          *     MCP tool: `webhooks_create`. Key scope: `webhooks:write`.
          */
@@ -1942,6 +2008,27 @@ export interface components {
             platformSetId: string | null;
             platforms: ("instagram" | "facebook" | "linkedin" | "tiktok" | "threads" | "twitter" | "discord" | "telegram" | "bluesky" | "youtube" | "pinterest")[];
         };
+        PostApproval: {
+            /**
+             * @description Approval mode: `pending` waits for an approver, `approved` was approved (then scheduled or published), `rejected` was turned down (see `reason`); the post stays a `draft` until approved
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected";
+            /** @description When the proposer wants it published. On approval a future time schedules it; null or a time already past publishes it right away */
+            proposedFor: string | null;
+            /** @description Why an approver rejected it (`rejected` only); null otherwise */
+            reason: string | null;
+            /** @description User id of the member who submitted it (null once that account is deleted) */
+            requestedBy: string | null;
+            /**
+             * Format: date-time
+             * @description When it was last submitted
+             */
+            requestedAt: string;
+            /** @description User id of the approver who approved or rejected it; null while it waits */
+            decidedBy: string | null;
+            decidedAt: string | null;
+        };
         Post: {
             id: string;
             /**
@@ -1972,6 +2059,8 @@ export interface components {
             metadata: {
                 [key: string]: unknown;
             } | null;
+            /** @description Approval mode: present once the post was submitted for approval (posts_submit, or posts_create by a caller whose posts need approval). Absent otherwise. */
+            approval?: components["schemas"]["PostApproval"];
             platformPosts: components["schemas"]["PlatformPost"][];
             /**
              * Format: date-time
@@ -2146,6 +2235,14 @@ export interface components {
             options?: components["schemas"]["PostOptionsUpdate"];
             /** @description New publish time; null turns the post back into a draft */
             scheduledFor?: string | null;
+        };
+        SubmitPostRequest: {
+            /** @description When you want it published, ISO 8601. On approval a future time schedules it, and a time already past (or none) publishes it right away. Omitted: the time proposed before, else none. */
+            proposedFor?: string | null;
+        };
+        RejectPostRequest: {
+            /** @description Why it is rejected, up to 1000 characters. Stored on the post (`approval.reason`) for the proposer, its API key or agent, and sent in the `post.rejected` webhook event. */
+            reason: string;
         };
         UnpublishPostRequest: {
             /** @description Accounts to delete the post from (`platformPosts[].accountId`). Default: every account where it is published. */
@@ -2432,7 +2529,7 @@ export interface components {
             id: string;
             url: string;
             description: string | null;
-            events: ("post.scheduled" | "post.unscheduled" | "post.discarded" | "post.published" | "post.partial" | "post.failed" | "post.platform.published" | "post.platform.failed" | "post.platform.deleted" | "post.platform.edited" | "account.connected" | "account.disconnected" | "account.needs_reconnect" | "analytics.synced")[];
+            events: ("post.scheduled" | "post.unscheduled" | "post.discarded" | "post.published" | "post.partial" | "post.failed" | "post.platform.published" | "post.platform.failed" | "post.platform.deleted" | "post.platform.edited" | "post.approval_requested" | "post.approved" | "post.rejected" | "account.connected" | "account.disconnected" | "account.needs_reconnect" | "analytics.synced")[];
             /** @description Signing secret (`whsec_...`). Verify `Ampost-Signature` with it. Only in the create response and in an update with `rotateSecret`: store it then. Lost it? Rotate it. */
             secret?: string;
             /** @description `whsec_…` and the secret's last 4 characters, to tell secrets apart */
@@ -2468,7 +2565,7 @@ export interface components {
              */
             url: string;
             /** @description Events to send to this URL */
-            events: ("post.scheduled" | "post.unscheduled" | "post.discarded" | "post.published" | "post.partial" | "post.failed" | "post.platform.published" | "post.platform.failed" | "post.platform.deleted" | "post.platform.edited" | "account.connected" | "account.disconnected" | "account.needs_reconnect" | "analytics.synced")[];
+            events: ("post.scheduled" | "post.unscheduled" | "post.discarded" | "post.published" | "post.partial" | "post.failed" | "post.platform.published" | "post.platform.failed" | "post.platform.deleted" | "post.platform.edited" | "post.approval_requested" | "post.approved" | "post.rejected" | "account.connected" | "account.disconnected" | "account.needs_reconnect" | "analytics.synced")[];
             /** @description Your note for this webhook, at most 200 characters */
             description?: string | null;
         };
@@ -2480,7 +2577,7 @@ export interface components {
              */
             url?: string;
             /** @description Events to send to this URL */
-            events?: ("post.scheduled" | "post.unscheduled" | "post.discarded" | "post.published" | "post.partial" | "post.failed" | "post.platform.published" | "post.platform.failed" | "post.platform.deleted" | "post.platform.edited" | "account.connected" | "account.disconnected" | "account.needs_reconnect" | "analytics.synced")[];
+            events?: ("post.scheduled" | "post.unscheduled" | "post.discarded" | "post.published" | "post.partial" | "post.failed" | "post.platform.published" | "post.platform.failed" | "post.platform.deleted" | "post.platform.edited" | "post.approval_requested" | "post.approved" | "post.rejected" | "account.connected" | "account.disconnected" | "account.needs_reconnect" | "analytics.synced")[];
             /** @description Your note for this webhook, at most 200 characters */
             description?: string | null;
             /** @description Turn the webhook on or off. Turning it on clears `disabledReason` and the failure count. */
@@ -2494,7 +2591,7 @@ export interface components {
             webhookId: string;
             /** @description Event id, sent as `Ampost-Event-Id`. The same on retries and redeliveries: dedupe on it. */
             eventId: string;
-            eventType: ("post.scheduled" | "post.unscheduled" | "post.discarded" | "post.published" | "post.partial" | "post.failed" | "post.platform.published" | "post.platform.failed" | "post.platform.deleted" | "post.platform.edited" | "account.connected" | "account.disconnected" | "account.needs_reconnect" | "analytics.synced") | "webhook.test";
+            eventType: ("post.scheduled" | "post.unscheduled" | "post.discarded" | "post.published" | "post.partial" | "post.failed" | "post.platform.published" | "post.platform.failed" | "post.platform.deleted" | "post.platform.edited" | "post.approval_requested" | "post.approved" | "post.rejected" | "account.connected" | "account.disconnected" | "account.needs_reconnect" | "analytics.synced") | "webhook.test";
             /**
              * @description `pending`: waiting for its first attempt or a retry (1 min, 5 min, 30 min, 2 h, 6 h, 12 h and 24 h after failures, 8 attempts in all). `delivering`: being sent. `succeeded`: your URL answered 2xx. `failed`: no attempts left.
              * @enum {string}
@@ -2530,7 +2627,7 @@ export interface components {
         WebhookEvent: {
             /** @description Event id, also in `Ampost-Event-Id`. Retries and redeliveries keep it: dedupe on it. */
             id: string;
-            type: ("post.scheduled" | "post.unscheduled" | "post.discarded" | "post.published" | "post.partial" | "post.failed" | "post.platform.published" | "post.platform.failed" | "post.platform.deleted" | "post.platform.edited" | "account.connected" | "account.disconnected" | "account.needs_reconnect" | "analytics.synced") | "webhook.test";
+            type: ("post.scheduled" | "post.unscheduled" | "post.discarded" | "post.published" | "post.partial" | "post.failed" | "post.platform.published" | "post.platform.failed" | "post.platform.deleted" | "post.platform.edited" | "post.approval_requested" | "post.approved" | "post.rejected" | "account.connected" | "account.disconnected" | "account.needs_reconnect" | "analytics.synced") | "webhook.test";
             /**
              * Format: date-time
              * @description When the event happened
@@ -2634,7 +2731,7 @@ export interface components {
             name: string | null;
             email: string;
             /** @enum {string} */
-            role: "owner" | "admin" | "editor" | "viewer";
+            role: "owner" | "admin" | "approver" | "editor" | "viewer";
             /**
              * Format: date-time
              * @description ISO 8601 timestamp
@@ -2652,11 +2749,11 @@ export interface components {
              * @description Your role in the workspace
              * @enum {string}
              */
-            role: "owner" | "admin" | "editor" | "viewer";
+            role: "owner" | "admin" | "approver" | "editor" | "viewer";
             /** @description What this call may do here, after the key's and your role's limits */
             access: {
                 /** @description What this key or connection may do: its scopes within your role */
-                scopes: ("posts:read" | "posts:write" | "accounts:read" | "accounts:write" | "media:write" | "analytics:read" | "webhooks:write")[];
+                scopes: ("posts:read" | "posts:write" | "posts:propose" | "accounts:read" | "accounts:write" | "media:write" | "analytics:read" | "webhooks:write")[];
                 /** @description The platform sets it may reach; null for every set */
                 platformSetIds: string[] | null;
             };
@@ -2980,6 +3077,8 @@ export interface operations {
                 platformSetId?: string;
                 /** @description Only posts whose main text contains this, case-insensitive, e.g. `launch` */
                 search?: string;
+                /** @description Approval mode: only posts with this approval status, e.g. `pending` for the posts that wait for an approver. Default: every post. */
+                approvalStatus?: "pending" | "approved" | "rejected";
                 /** @description Page size, 1-100. Default 20. */
                 limit?: number;
                 /** @description Number of items to skip. Default 0. */
@@ -3396,7 +3495,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description `INSUFFICIENT_SCOPE`, `PLATFORM_SET_NOT_ALLOWED`, `UPGRADE_REQUIRED`, `PLATFORM_COMING_SOON`, `SCHEDULED_POSTS_LIMIT_REACHED`, `ACCOUNT_SUSPENDED`. Each code is described under Errors in the docs. */
+            /** @description `INSUFFICIENT_SCOPE`, `PLATFORM_SET_NOT_ALLOWED`, `UPGRADE_REQUIRED`, `PLATFORM_COMING_SOON`, `SCHEDULED_POSTS_LIMIT_REACHED`, `ACCOUNT_SUSPENDED`, `APPROVAL_REQUIRED`. Each code is described under Errors in the docs. */
             403: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -4390,7 +4489,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description `INSUFFICIENT_SCOPE`, `ACCOUNT_SUSPENDED`. Each code is described under Errors in the docs. */
+            /** @description `INSUFFICIENT_SCOPE`, `ACCOUNT_SUSPENDED`, `APPROVAL_REQUIRED`. Each code is described under Errors in the docs. */
             403: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -4973,7 +5072,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description `INSUFFICIENT_SCOPE`, `UPGRADE_REQUIRED`, `PLATFORM_COMING_SOON`, `ACCOUNT_SUSPENDED`. Each code is described under Errors in the docs. */
+            /** @description `INSUFFICIENT_SCOPE`, `UPGRADE_REQUIRED`, `PLATFORM_COMING_SOON`, `ACCOUNT_SUSPENDED`, `APPROVAL_REQUIRED`, `APPROVER_ROLE_REQUIRED`. Each code is described under Errors in the docs. */
             403: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -5907,6 +6006,889 @@ export interface operations {
                      *       }
                      *     }
                      */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `RATE_LIMITED` (the operation's bucket is empty) or `QUOTA_EXCEEDED` (the plan's 30-day API requests or post quota is used up). `details.retryAfterSeconds` matches `Retry-After`. */
+            429: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    /** @description Size of the operation's token bucket: requests allowed at once, refilled at this many per window */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description Requests allowed right now (tokens left in the bucket) */
+                    "X-RateLimit-Remaining"?: number;
+                    /** @description When the bucket is full again, in Unix seconds */
+                    "X-RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before the next request can pass */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "QUOTA_EXCEEDED",
+                     *         "message": "Post limit reached (15 posts in 30 days). It resets at 2026-11-05T09:00:00.000Z.",
+                     *         "details": {
+                     *           "quota": "postsPerMonth",
+                     *           "limit": 15,
+                     *           "used": 15,
+                     *           "resetsAt": "2026-11-05T09:00:00.000Z",
+                     *           "tier": "free",
+                     *           "upgradeUrl": "https://ampost.io/app/settings/billing"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            default: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    posts_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Post id (UUID): `id` from posts_list or posts_create */
+                postId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "proposedFor": "2027-01-12T08:00:00.000Z"
+                 *     }
+                 */
+                "application/json": components["schemas"]["SubmitPostRequest"];
+            };
+        };
+        responses: {
+            /** @description Submit a draft for approval */
+            200: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    /** @description Size of the operation's token bucket: requests allowed at once, refilled at this many per window */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description Requests allowed right now (tokens left in the bucket) */
+                    "X-RateLimit-Remaining"?: number;
+                    /** @description When the bucket is full again, in Unix seconds */
+                    "X-RateLimit-Reset"?: number;
+                    /** @description The plan's API requests per 30 days (`apiRequestsPerMonth`); not sent when no limit applies */
+                    "X-Quota-Limit"?: number;
+                    /** @description API requests left in the 30-day period after this one; at 0 the next call gets 429 `QUOTA_EXCEEDED` */
+                    "X-Quota-Remaining"?: number;
+                    /** @description When the 30-day period resets, in Unix seconds */
+                    "X-Quota-Reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "7f1c2a9e-4b1d-4c55-9a0e-2f6d8b3c1a10",
+                     *       "status": "draft",
+                     *       "targets": [
+                     *         {
+                     *           "platformSetId": "0b6e4d2a-9c3f-4e1b-8a7d-5f2c1e9b3d40",
+                     *           "platforms": [
+                     *             "instagram",
+                     *             "facebook"
+                     *           ]
+                     *         }
+                     *       ],
+                     *       "platforms": [
+                     *         "instagram",
+                     *         "facebook"
+                     *       ],
+                     *       "text": "Launch day (updated): Ampost publishes everywhere from one API.",
+                     *       "firstComment": "Pricing and docs: https://ampost.io",
+                     *       "linkUrl": null,
+                     *       "media": [
+                     *         {
+                     *           "url": "https://cdn.example.com/launch.mp4",
+                     *           "type": "video",
+                     *           "mimeType": "video/mp4",
+                     *           "sizeBytes": 18200000,
+                     *           "width": 1080,
+                     *           "height": 1920,
+                     *           "durationSeconds": 21,
+                     *           "altText": null,
+                     *           "thumbnailUrl": null
+                     *         }
+                     *       ],
+                     *       "mediaFit": "pad",
+                     *       "thread": [],
+                     *       "options": {
+                     *         "instagram": {
+                     *           "placement": "reel"
+                     *         },
+                     *         "facebook": {
+                     *           "text": "Launch day. Here is what we built and why."
+                     *         }
+                     *       },
+                     *       "scheduledFor": null,
+                     *       "queuePlatformSetId": null,
+                     *       "source": "api",
+                     *       "createdBy": "4e8b2d6f-1a3c-4f7e-9d5b-8c2a6e1f3b90",
+                     *       "metadata": {
+                     *         "campaignId": "launch-2026"
+                     *       },
+                     *       "platformPosts": [
+                     *         {
+                     *           "platform": "instagram",
+                     *           "accountId": "c41d8e2f-6a3b-4f9c-b1e5-7d2a9c4e6f80",
+                     *           "platformSetId": "0b6e4d2a-9c3f-4e1b-8a7d-5f2c1e9b3d40",
+                     *           "status": "pending",
+                     *           "platformPostId": null,
+                     *           "publishedUrl": null,
+                     *           "text": null,
+                     *           "error": null,
+                     *           "notice": null,
+                     *           "warnings": [],
+                     *           "attempts": 0,
+                     *           "nextAttemptAt": null,
+                     *           "firstComment": null,
+                     *           "mediaTransforms": null,
+                     *           "thread": null,
+                     *           "createdAt": "2026-10-06T09:00:00.000Z",
+                     *           "updatedAt": "2026-10-07T12:00:00.000Z"
+                     *         },
+                     *         {
+                     *           "platform": "facebook",
+                     *           "accountId": "8d3b6f1a-2c9e-4a7d-b5f3-1e6a9c2d7b30",
+                     *           "platformSetId": "0b6e4d2a-9c3f-4e1b-8a7d-5f2c1e9b3d40",
+                     *           "status": "pending",
+                     *           "platformPostId": null,
+                     *           "publishedUrl": null,
+                     *           "text": null,
+                     *           "error": null,
+                     *           "notice": null,
+                     *           "warnings": [],
+                     *           "attempts": 0,
+                     *           "nextAttemptAt": null,
+                     *           "firstComment": null,
+                     *           "mediaTransforms": null,
+                     *           "thread": null,
+                     *           "createdAt": "2026-10-06T09:00:00.000Z",
+                     *           "updatedAt": "2026-10-07T12:00:00.000Z"
+                     *         }
+                     *       ],
+                     *       "createdAt": "2026-10-06T09:00:00.000Z",
+                     *       "updatedAt": "2026-10-07T12:00:00.000Z",
+                     *       "approval": {
+                     *         "status": "pending",
+                     *         "proposedFor": "2027-01-12T08:00:00.000Z",
+                     *         "reason": null,
+                     *         "requestedBy": "4e8b2d6f-1a3c-4f7e-9d5b-8c2a6e1f3b90",
+                     *         "requestedAt": "2026-10-07T12:00:00.000Z",
+                     *         "decidedBy": null,
+                     *         "decidedAt": null
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Post"];
+                };
+            };
+            /** @description `INVALID_REQUEST`, `VALIDATION_FAILED`. Each code is described under Errors in the docs. */
+            400: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "VALIDATION_FAILED",
+                     *         "message": "media[0].type: Invalid option: expected one of \"image\"|\"video\"",
+                     *         "details": {
+                     *           "issues": [
+                     *             {
+                     *               "path": "media[0].type",
+                     *               "message": "Invalid option: expected one of \"image\"|\"video\""
+                     *             }
+                     *           ]
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `UNAUTHORIZED`. Each code is described under Errors in the docs. */
+            401: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "UNAUTHORIZED",
+                     *         "message": "Send a valid API key as Authorization: Bearer <API key>. Create one at https://ampost.io/app/settings/api-keys; docs: https://ampost.io/docs#authentication"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `INSUFFICIENT_SCOPE`, `ACCOUNT_SUSPENDED`, `APPROVAL_REQUIRED`. Each code is described under Errors in the docs. */
+            403: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INSUFFICIENT_SCOPE",
+                     *         "message": "This API key or connected app does not have the posts:write scope that posts_create needs. Create a key with it at https://ampost.io/app/settings/api-keys, or connect the app again and allow posts:write.",
+                     *         "details": {
+                     *           "requiredScope": "posts:write"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `NOT_FOUND`, `POST_NOT_FOUND`. Each code is described under Errors in the docs. */
+            404: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "POST_NOT_FOUND",
+                     *         "message": "Post not found."
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `INVALID_STATUS_TRANSITION`. Each code is described under Errors in the docs. */
+            409: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `RATE_LIMITED` (the operation's bucket is empty) or `QUOTA_EXCEEDED` (the plan's 30-day API requests or post quota is used up). `details.retryAfterSeconds` matches `Retry-After`. */
+            429: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    /** @description Size of the operation's token bucket: requests allowed at once, refilled at this many per window */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description Requests allowed right now (tokens left in the bucket) */
+                    "X-RateLimit-Remaining"?: number;
+                    /** @description When the bucket is full again, in Unix seconds */
+                    "X-RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before the next request can pass */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "QUOTA_EXCEEDED",
+                     *         "message": "Post limit reached (15 posts in 30 days). It resets at 2026-11-05T09:00:00.000Z.",
+                     *         "details": {
+                     *           "quota": "postsPerMonth",
+                     *           "limit": 15,
+                     *           "used": 15,
+                     *           "resetsAt": "2026-11-05T09:00:00.000Z",
+                     *           "tier": "free",
+                     *           "upgradeUrl": "https://ampost.io/app/settings/billing"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            default: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    posts_approve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Idempotency key (1-255 visible ASCII characters, for example a UUID). A retry with the same key and arguments within 24 hours returns the first result instead of running again. Send a new key for each new action. The same key with another request is 409 `IDEMPOTENCY_KEY_REUSED`; while the first request still runs, 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Only successful responses are kept (24 hours); after an error the same key can be retried. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /** @description Post id (UUID): `id` from posts_list or posts_create */
+                postId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Approve a waiting post */
+            200: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    /** @description Size of the operation's token bucket: requests allowed at once, refilled at this many per window */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description Requests allowed right now (tokens left in the bucket) */
+                    "X-RateLimit-Remaining"?: number;
+                    /** @description When the bucket is full again, in Unix seconds */
+                    "X-RateLimit-Reset"?: number;
+                    /** @description The plan's API requests per 30 days (`apiRequestsPerMonth`); not sent when no limit applies */
+                    "X-Quota-Limit"?: number;
+                    /** @description API requests left in the 30-day period after this one; at 0 the next call gets 429 `QUOTA_EXCEEDED` */
+                    "X-Quota-Remaining"?: number;
+                    /** @description When the 30-day period resets, in Unix seconds */
+                    "X-Quota-Reset"?: number;
+                    /** @description `true` when this is the stored response of an earlier request with the same `Idempotency-Key`. */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "7f1c2a9e-4b1d-4c55-9a0e-2f6d8b3c1a10",
+                     *       "status": "scheduled",
+                     *       "targets": [
+                     *         {
+                     *           "platformSetId": "0b6e4d2a-9c3f-4e1b-8a7d-5f2c1e9b3d40",
+                     *           "platforms": [
+                     *             "instagram",
+                     *             "facebook"
+                     *           ]
+                     *         }
+                     *       ],
+                     *       "platforms": [
+                     *         "instagram",
+                     *         "facebook"
+                     *       ],
+                     *       "text": "Launch day (updated): Ampost publishes everywhere from one API.",
+                     *       "firstComment": "Pricing and docs: https://ampost.io",
+                     *       "linkUrl": null,
+                     *       "media": [
+                     *         {
+                     *           "url": "https://cdn.example.com/launch.mp4",
+                     *           "type": "video",
+                     *           "mimeType": "video/mp4",
+                     *           "sizeBytes": 18200000,
+                     *           "width": 1080,
+                     *           "height": 1920,
+                     *           "durationSeconds": 21,
+                     *           "altText": null,
+                     *           "thumbnailUrl": null
+                     *         }
+                     *       ],
+                     *       "mediaFit": "pad",
+                     *       "thread": [],
+                     *       "options": {
+                     *         "instagram": {
+                     *           "placement": "reel"
+                     *         },
+                     *         "facebook": {
+                     *           "text": "Launch day. Here is what we built and why."
+                     *         }
+                     *       },
+                     *       "scheduledFor": "2027-01-12T08:00:00.000Z",
+                     *       "queuePlatformSetId": null,
+                     *       "source": "api",
+                     *       "createdBy": "4e8b2d6f-1a3c-4f7e-9d5b-8c2a6e1f3b90",
+                     *       "metadata": {
+                     *         "campaignId": "launch-2026"
+                     *       },
+                     *       "platformPosts": [
+                     *         {
+                     *           "platform": "instagram",
+                     *           "accountId": "c41d8e2f-6a3b-4f9c-b1e5-7d2a9c4e6f80",
+                     *           "platformSetId": "0b6e4d2a-9c3f-4e1b-8a7d-5f2c1e9b3d40",
+                     *           "status": "pending",
+                     *           "platformPostId": null,
+                     *           "publishedUrl": null,
+                     *           "text": null,
+                     *           "error": null,
+                     *           "notice": null,
+                     *           "warnings": [],
+                     *           "attempts": 0,
+                     *           "nextAttemptAt": null,
+                     *           "firstComment": null,
+                     *           "mediaTransforms": null,
+                     *           "thread": null,
+                     *           "createdAt": "2026-10-06T09:00:00.000Z",
+                     *           "updatedAt": "2026-10-07T12:00:00.000Z"
+                     *         },
+                     *         {
+                     *           "platform": "facebook",
+                     *           "accountId": "8d3b6f1a-2c9e-4a7d-b5f3-1e6a9c2d7b30",
+                     *           "platformSetId": "0b6e4d2a-9c3f-4e1b-8a7d-5f2c1e9b3d40",
+                     *           "status": "pending",
+                     *           "platformPostId": null,
+                     *           "publishedUrl": null,
+                     *           "text": null,
+                     *           "error": null,
+                     *           "notice": null,
+                     *           "warnings": [],
+                     *           "attempts": 0,
+                     *           "nextAttemptAt": null,
+                     *           "firstComment": null,
+                     *           "mediaTransforms": null,
+                     *           "thread": null,
+                     *           "createdAt": "2026-10-06T09:00:00.000Z",
+                     *           "updatedAt": "2026-10-07T12:00:00.000Z"
+                     *         }
+                     *       ],
+                     *       "createdAt": "2026-10-06T09:00:00.000Z",
+                     *       "updatedAt": "2026-10-07T12:00:00.000Z",
+                     *       "approval": {
+                     *         "status": "approved",
+                     *         "proposedFor": "2027-01-12T08:00:00.000Z",
+                     *         "reason": null,
+                     *         "requestedBy": "4e8b2d6f-1a3c-4f7e-9d5b-8c2a6e1f3b90",
+                     *         "requestedAt": "2026-10-07T12:00:00.000Z",
+                     *         "decidedBy": "9c3f5a1e-7b2d-4e8f-a6c1-2d9e4b7f0a35",
+                     *         "decidedAt": "2026-10-07T15:30:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Post"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`. Each code is described under Errors in the docs. */
+            400: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "VALIDATION_FAILED",
+                     *         "message": "media[0].type: Invalid option: expected one of \"image\"|\"video\"",
+                     *         "details": {
+                     *           "issues": [
+                     *             {
+                     *               "path": "media[0].type",
+                     *               "message": "Invalid option: expected one of \"image\"|\"video\""
+                     *             }
+                     *           ]
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `UNAUTHORIZED`. Each code is described under Errors in the docs. */
+            401: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "UNAUTHORIZED",
+                     *         "message": "Send a valid API key as Authorization: Bearer <API key>. Create one at https://ampost.io/app/settings/api-keys; docs: https://ampost.io/docs#authentication"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `INSUFFICIENT_SCOPE`, `ACCOUNT_SUSPENDED`, `APPROVER_ROLE_REQUIRED`. Each code is described under Errors in the docs. */
+            403: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INSUFFICIENT_SCOPE",
+                     *         "message": "This API key or connected app does not have the posts:write scope that posts_create needs. Create a key with it at https://ampost.io/app/settings/api-keys, or connect the app again and allow posts:write.",
+                     *         "details": {
+                     *           "requiredScope": "posts:write"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `NOT_FOUND`, `POST_NOT_FOUND`. Each code is described under Errors in the docs. */
+            404: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "POST_NOT_FOUND",
+                     *         "message": "Post not found."
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `NOT_PENDING_APPROVAL`, `IDEMPOTENCY_KEY_REUSED`, `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Each code is described under Errors in the docs. */
+            409: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "IDEMPOTENCY_KEY_REUSED",
+                     *         "message": "This idempotency key was already used for a different request. Send a new key for a new action."
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `RATE_LIMITED` (the operation's bucket is empty) or `QUOTA_EXCEEDED` (the plan's 30-day API requests or post quota is used up). `details.retryAfterSeconds` matches `Retry-After`. */
+            429: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    /** @description Size of the operation's token bucket: requests allowed at once, refilled at this many per window */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description Requests allowed right now (tokens left in the bucket) */
+                    "X-RateLimit-Remaining"?: number;
+                    /** @description When the bucket is full again, in Unix seconds */
+                    "X-RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before the next request can pass */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "QUOTA_EXCEEDED",
+                     *         "message": "Post limit reached (15 posts in 30 days). It resets at 2026-11-05T09:00:00.000Z.",
+                     *         "details": {
+                     *           "quota": "postsPerMonth",
+                     *           "limit": 15,
+                     *           "used": 15,
+                     *           "resetsAt": "2026-11-05T09:00:00.000Z",
+                     *           "tier": "free",
+                     *           "upgradeUrl": "https://ampost.io/app/settings/billing"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            default: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    posts_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Post id (UUID): `id` from posts_list or posts_create */
+                postId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "reason": "The launch moved to 14 January. Change the date and submit it again."
+                 *     }
+                 */
+                "application/json": components["schemas"]["RejectPostRequest"];
+            };
+        };
+        responses: {
+            /** @description Reject a waiting post */
+            200: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    /** @description Size of the operation's token bucket: requests allowed at once, refilled at this many per window */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description Requests allowed right now (tokens left in the bucket) */
+                    "X-RateLimit-Remaining"?: number;
+                    /** @description When the bucket is full again, in Unix seconds */
+                    "X-RateLimit-Reset"?: number;
+                    /** @description The plan's API requests per 30 days (`apiRequestsPerMonth`); not sent when no limit applies */
+                    "X-Quota-Limit"?: number;
+                    /** @description API requests left in the 30-day period after this one; at 0 the next call gets 429 `QUOTA_EXCEEDED` */
+                    "X-Quota-Remaining"?: number;
+                    /** @description When the 30-day period resets, in Unix seconds */
+                    "X-Quota-Reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "7f1c2a9e-4b1d-4c55-9a0e-2f6d8b3c1a10",
+                     *       "status": "draft",
+                     *       "targets": [
+                     *         {
+                     *           "platformSetId": "0b6e4d2a-9c3f-4e1b-8a7d-5f2c1e9b3d40",
+                     *           "platforms": [
+                     *             "instagram",
+                     *             "facebook"
+                     *           ]
+                     *         }
+                     *       ],
+                     *       "platforms": [
+                     *         "instagram",
+                     *         "facebook"
+                     *       ],
+                     *       "text": "Launch day (updated): Ampost publishes everywhere from one API.",
+                     *       "firstComment": "Pricing and docs: https://ampost.io",
+                     *       "linkUrl": null,
+                     *       "media": [
+                     *         {
+                     *           "url": "https://cdn.example.com/launch.mp4",
+                     *           "type": "video",
+                     *           "mimeType": "video/mp4",
+                     *           "sizeBytes": 18200000,
+                     *           "width": 1080,
+                     *           "height": 1920,
+                     *           "durationSeconds": 21,
+                     *           "altText": null,
+                     *           "thumbnailUrl": null
+                     *         }
+                     *       ],
+                     *       "mediaFit": "pad",
+                     *       "thread": [],
+                     *       "options": {
+                     *         "instagram": {
+                     *           "placement": "reel"
+                     *         },
+                     *         "facebook": {
+                     *           "text": "Launch day. Here is what we built and why."
+                     *         }
+                     *       },
+                     *       "scheduledFor": null,
+                     *       "queuePlatformSetId": null,
+                     *       "source": "api",
+                     *       "createdBy": "4e8b2d6f-1a3c-4f7e-9d5b-8c2a6e1f3b90",
+                     *       "metadata": {
+                     *         "campaignId": "launch-2026"
+                     *       },
+                     *       "platformPosts": [
+                     *         {
+                     *           "platform": "instagram",
+                     *           "accountId": "c41d8e2f-6a3b-4f9c-b1e5-7d2a9c4e6f80",
+                     *           "platformSetId": "0b6e4d2a-9c3f-4e1b-8a7d-5f2c1e9b3d40",
+                     *           "status": "pending",
+                     *           "platformPostId": null,
+                     *           "publishedUrl": null,
+                     *           "text": null,
+                     *           "error": null,
+                     *           "notice": null,
+                     *           "warnings": [],
+                     *           "attempts": 0,
+                     *           "nextAttemptAt": null,
+                     *           "firstComment": null,
+                     *           "mediaTransforms": null,
+                     *           "thread": null,
+                     *           "createdAt": "2026-10-06T09:00:00.000Z",
+                     *           "updatedAt": "2026-10-07T12:00:00.000Z"
+                     *         },
+                     *         {
+                     *           "platform": "facebook",
+                     *           "accountId": "8d3b6f1a-2c9e-4a7d-b5f3-1e6a9c2d7b30",
+                     *           "platformSetId": "0b6e4d2a-9c3f-4e1b-8a7d-5f2c1e9b3d40",
+                     *           "status": "pending",
+                     *           "platformPostId": null,
+                     *           "publishedUrl": null,
+                     *           "text": null,
+                     *           "error": null,
+                     *           "notice": null,
+                     *           "warnings": [],
+                     *           "attempts": 0,
+                     *           "nextAttemptAt": null,
+                     *           "firstComment": null,
+                     *           "mediaTransforms": null,
+                     *           "thread": null,
+                     *           "createdAt": "2026-10-06T09:00:00.000Z",
+                     *           "updatedAt": "2026-10-07T12:00:00.000Z"
+                     *         }
+                     *       ],
+                     *       "createdAt": "2026-10-06T09:00:00.000Z",
+                     *       "updatedAt": "2026-10-07T12:00:00.000Z",
+                     *       "approval": {
+                     *         "status": "rejected",
+                     *         "proposedFor": "2027-01-12T08:00:00.000Z",
+                     *         "reason": "The launch moved to 14 January. Change the date and submit it again.",
+                     *         "requestedBy": "4e8b2d6f-1a3c-4f7e-9d5b-8c2a6e1f3b90",
+                     *         "requestedAt": "2026-10-07T12:00:00.000Z",
+                     *         "decidedBy": "9c3f5a1e-7b2d-4e8f-a6c1-2d9e4b7f0a35",
+                     *         "decidedAt": "2026-10-07T15:30:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Post"];
+                };
+            };
+            /** @description `INVALID_REQUEST`, `VALIDATION_FAILED`. Each code is described under Errors in the docs. */
+            400: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "VALIDATION_FAILED",
+                     *         "message": "media[0].type: Invalid option: expected one of \"image\"|\"video\"",
+                     *         "details": {
+                     *           "issues": [
+                     *             {
+                     *               "path": "media[0].type",
+                     *               "message": "Invalid option: expected one of \"image\"|\"video\""
+                     *             }
+                     *           ]
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `UNAUTHORIZED`. Each code is described under Errors in the docs. */
+            401: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "UNAUTHORIZED",
+                     *         "message": "Send a valid API key as Authorization: Bearer <API key>. Create one at https://ampost.io/app/settings/api-keys; docs: https://ampost.io/docs#authentication"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `INSUFFICIENT_SCOPE`, `ACCOUNT_SUSPENDED`, `APPROVER_ROLE_REQUIRED`. Each code is described under Errors in the docs. */
+            403: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INSUFFICIENT_SCOPE",
+                     *         "message": "This API key or connected app does not have the posts:write scope that posts_create needs. Create a key with it at https://ampost.io/app/settings/api-keys, or connect the app again and allow posts:write.",
+                     *         "details": {
+                     *           "requiredScope": "posts:write"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `NOT_FOUND`, `POST_NOT_FOUND`. Each code is described under Errors in the docs. */
+            404: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "POST_NOT_FOUND",
+                     *         "message": "Post not found."
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `NOT_PENDING_APPROVAL`. Each code is described under Errors in the docs. */
+            409: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": components["schemas"]["Error"];
                 };
             };

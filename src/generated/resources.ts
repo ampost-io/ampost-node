@@ -63,7 +63,7 @@ export class Posts {
   /**
    * Create, schedule or publish a post
    *
-   * Create a post for one or more platforms. `targets` lists platform sets, each with its platforms; omit `platformSetId` for your default set. List several sets to reach several accounts of the same platform in one post (each set holds one account per platform); `platformPosts` then has one entry per account. Without `scheduledFor` it is a draft; set `publishNow` to publish it right away, or `scheduledFor` to publish later. `media` items are public URLs with a required `type` (REST also accepts multipart file uploads up to 4 MB per request; for larger files or files on the user's device use media_upload_create). Use `options.<platform>` for per-platform text and settings. `firstComment` is posted as a comment (a reply on X, Threads and Bluesky) on each new post right after it publishes; a failed comment leaves the post published with `platformPosts[].firstComment.status` failed. `thread` adds follow-up posts on X, Bluesky and Threads, each a reply to the one before (results in `platformPosts[].thread`). Call platforms_list (GET /api/platforms) for each platform's limits, placements and options.
+   * Create a post for one or more platforms. `targets` lists platform sets, each with its platforms; omit `platformSetId` for your default set. List several sets to reach several accounts of the same platform in one post (each set holds one account per platform); `platformPosts` then has one entry per account. Without `scheduledFor` it is a draft; set `publishNow` to publish it right away, or `scheduledFor` to publish later. `media` items are public URLs with a required `type` (REST also accepts multipart file uploads up to 4 MB per request; for larger files or files on the user's device use media_upload_create). Use `options.<platform>` for per-platform text and settings. `firstComment` is posted as a comment (a reply on X, Threads and Bluesky) on each new post right after it publishes; a failed comment leaves the post published with `platformPosts[].firstComment.status` failed. `thread` adds follow-up posts on X, Bluesky and Threads, each a reply to the one before (results in `platformPosts[].thread`). Call platforms_list (GET /api/platforms) for each platform's limits, placements and options. In approval mode, a drafts-only key or an Editor gets a draft that waits for an approver instead (see posts_submit).
    *
    * MCP tool: `posts_create`. Key scope: `posts:write`.
    *
@@ -117,7 +117,7 @@ export class Posts {
   /**
    * Update a post
    *
-   * Change a draft or scheduled post. Send only the fields to change; `media` and `targets` replace the whole list (accounts the post keeps keep their results). `options` is merged per platform: each `options.<platform>` you send replaces that platform's options as a whole, `null` removes them, and other platforms keep theirs. Set `scheduledFor` to null to turn a scheduled post back into a draft. To change the text of a published post, use posts_edit_published. Returns the updated post. 404 POST_NOT_FOUND for an id that is not yours; 409 INVALID_STATUS_TRANSITION unless the post is a draft, scheduled or queued.
+   * Change a draft or scheduled post. Send only the fields to change; `media` and `targets` replace the whole list (accounts the post keeps keep their results). `options` is merged per platform: each `options.<platform>` you send replaces that platform's options as a whole, `null` removes them, and other platforms keep theirs. Set `scheduledFor` to null to turn a scheduled post back into a draft. To change the text of a published post, use posts_edit_published. Returns the updated post. 404 POST_NOT_FOUND for an id that is not yours; 409 INVALID_STATUS_TRANSITION unless the post is a draft, scheduled or queued. In approval mode, a key or member whose posts need approval changes only drafts, and `scheduledFor` submits the draft for approval at that time (see posts_submit); an approver who sets `scheduledFor` on a waiting post approves it.
    *
    * MCP tool: `posts_update`. Key scope: `posts:write`.
    *
@@ -130,7 +130,7 @@ export class Posts {
   /**
    * Delete a post
    *
-   * Discard a post that has not been published, including a scheduled one. The post stays readable with status `discarded`, and its media in Ampost storage is deleted. To take a published post down from the platforms, use posts_unpublish. Returns the discarded post. 404 POST_NOT_FOUND for an id that is not yours; 409 INVALID_STATUS_TRANSITION for a post that is posting, published, discarded or deleted.
+   * Discard a post that has not been published, including a scheduled one. The post stays readable with status `discarded`, and its media in Ampost storage is deleted. To take a published post down from the platforms, use posts_unpublish. Returns the discarded post. 404 POST_NOT_FOUND for an id that is not yours; 409 INVALID_STATUS_TRANSITION for a post that is posting, published, discarded or deleted. In approval mode, a key or member whose posts need approval discards only drafts (403 APPROVAL_REQUIRED otherwise).
    *
    * MCP tool: `posts_delete`. Key scope: `posts:write`.
    *
@@ -143,7 +143,7 @@ export class Posts {
   /**
    * Publish a post now
    *
-   * Publish a draft or scheduled post to all its accounts now. Check `platformPosts` for each account's result; an account with a video may stay `processing` (the platform is still processing it) for a few minutes before it is `published`; follow it with posts_get. To publish later, set `scheduledFor` with posts_update instead; to publish again to accounts that failed, use posts_retry. 404 POST_NOT_FOUND for an id that is not yours; 409 INVALID_STATUS_TRANSITION for a post that is posting, published, discarded or deleted.
+   * Publish a draft or scheduled post to all its accounts now. Check `platformPosts` for each account's result; an account with a video may stay `processing` (the platform is still processing it) for a few minutes before it is `published`; follow it with posts_get. To publish later, set `scheduledFor` with posts_update instead; to publish again to accounts that failed, use posts_retry. 404 POST_NOT_FOUND for an id that is not yours; 409 INVALID_STATUS_TRANSITION for a post that is posting, published, discarded or deleted. In approval mode, a key or member whose posts need approval gets 403 APPROVAL_REQUIRED (use posts_submit), and publishing a post that waits for approval approves it (403 APPROVER_ROLE_REQUIRED for anyone but an approver).
    *
    * MCP tool: `posts_publish`. Key scope: `posts:write`.
    *
@@ -192,6 +192,46 @@ export class Posts {
    */
   retry(postId: string, body?: types.PostsRetryBody, options?: IdempotentRequestOptions): Promise<types.PostsRetryResponse> {
     return this.transport.request<types.PostsRetryResponse>({ method: "POST", path: `/api/posts/${encodePathParam(postId)}/retry`, body, idempotent: true }, options);
+  }
+
+  /**
+   * Submit a draft for approval
+   *
+   * Submit a draft for approval, with `proposedFor`, the time it should publish (null: as soon as it is approved; omitted: the time proposed before, if any). The post stays a draft with `approval.status` `pending`, and the workspace's approvers are emailed. Approving schedules it at `proposedFor`, or publishes it at once when the time has passed. Submit again after a rejection (read `approval.reason`) or a change: it asks again. Works with a drafts-only key (`posts:propose`). 409 INVALID_STATUS_TRANSITION unless the post is a draft. Approval mode is a workspace setting ("Posts need approval", Owner and Admin) being rolled out; where it is not on, these operations answer 404 NOT_FOUND. A waiting post stays a `draft` with `approval.status` `pending` and nothing publishes it by itself; Owners, Admins and Approvers with access to all its accounts approve or reject it. Webhooks: `post.approval_requested`, `post.approved`, `post.rejected`.
+   *
+   * MCP tool: `posts_submit`. Key scope: `posts:write`.
+   *
+   * `POST /api/posts/{postId}/submit`
+   */
+  submit(postId: string, body?: types.PostsSubmitBody, options?: RequestOptions): Promise<types.PostsSubmitResponse> {
+    return this.transport.request<types.PostsSubmitResponse>({ method: "POST", path: `/api/posts/${encodePathParam(postId)}/submit`, body }, options);
+  }
+
+  /**
+   * Approve a waiting post
+   *
+   * Approve a post that waits for approval: it is scheduled at its `approval.proposedFor`, or published now when no time was proposed or the time has passed (check `platformPosts` as after posts_publish). Plan limits apply as when you schedule or publish. 403 APPROVER_ROLE_REQUIRED unless you are an Owner, Admin or Approver of the workspace; 409 NOT_PENDING_APPROVAL when the post does not wait for approval. Approval mode is a workspace setting ("Posts need approval", Owner and Admin) being rolled out; where it is not on, these operations answer 404 NOT_FOUND. A waiting post stays a `draft` with `approval.status` `pending` and nothing publishes it by itself; Owners, Admins and Approvers with access to all its accounts approve or reject it. Webhooks: `post.approval_requested`, `post.approved`, `post.rejected`.
+   *
+   * MCP tool: `posts_approve`. Key scope: `posts:write`.
+   *
+   * `POST /api/posts/{postId}/approve`
+   * Sends an `Idempotency-Key` (yours, or a generated one kept across retries).
+   */
+  approve(postId: string, options?: IdempotentRequestOptions): Promise<types.PostsApproveResponse> {
+    return this.transport.request<types.PostsApproveResponse>({ method: "POST", path: `/api/posts/${encodePathParam(postId)}/approve`, idempotent: true }, options);
+  }
+
+  /**
+   * Reject a waiting post
+   *
+   * Reject a post that waits for approval, with a `reason` its author reads in `approval.reason`. The post stays a draft, to change and submit again. 403 APPROVER_ROLE_REQUIRED unless you are an Owner, Admin or Approver of the workspace; 409 NOT_PENDING_APPROVAL when the post does not wait for approval. Approval mode is a workspace setting ("Posts need approval", Owner and Admin) being rolled out; where it is not on, these operations answer 404 NOT_FOUND. A waiting post stays a `draft` with `approval.status` `pending` and nothing publishes it by itself; Owners, Admins and Approvers with access to all its accounts approve or reject it. Webhooks: `post.approval_requested`, `post.approved`, `post.rejected`.
+   *
+   * MCP tool: `posts_reject`. Key scope: `posts:write`.
+   *
+   * `POST /api/posts/{postId}/reject`
+   */
+  reject(postId: string, body: types.PostsRejectBody, options?: RequestOptions): Promise<types.PostsRejectResponse> {
+    return this.transport.request<types.PostsRejectResponse>({ method: "POST", path: `/api/posts/${encodePathParam(postId)}/reject`, body }, options);
   }
 }
 
@@ -515,7 +555,7 @@ export class Webhooks {
   /**
    * Create a webhook
    *
-   * Send events to an https URL. Ampost POSTs each event as JSON, signed with the webhook's secret (`Ampost-Signature`), and retries a failed delivery 7 times (1 min, 5 min, 30 min, 2 h, 6 h, 12 h and 24 h). After 5 deliveries in a row fail all retries the webhook is turned off. At most 10 webhooks. The response is the only one with the full `secret`: store it now. Revoking the key or app that created the webhook turns it off. Events: post.scheduled, post.unscheduled, post.discarded, post.published, post.partial, post.failed, post.platform.published, post.platform.failed, post.platform.deleted, post.platform.edited, account.connected, account.disconnected, account.needs_reconnect, analytics.synced. Webhooks see every platform set, so keys restricted to some sets get 403 PLATFORM_SET_NOT_ALLOWED.
+   * Send events to an https URL. Ampost POSTs each event as JSON, signed with the webhook's secret (`Ampost-Signature`), and retries a failed delivery 7 times (1 min, 5 min, 30 min, 2 h, 6 h, 12 h and 24 h). After 5 deliveries in a row fail all retries the webhook is turned off. At most 10 webhooks. The response is the only one with the full `secret`: store it now. Revoking the key or app that created the webhook turns it off. Events: post.scheduled, post.unscheduled, post.discarded, post.published, post.partial, post.failed, post.platform.published, post.platform.failed, post.platform.deleted, post.platform.edited, post.approval_requested, post.approved, post.rejected, account.connected, account.disconnected, account.needs_reconnect, analytics.synced. Webhooks see every platform set, so keys restricted to some sets get 403 PLATFORM_SET_NOT_ALLOWED.
    *
    * MCP tool: `webhooks_create`. Key scope: `webhooks:write`.
    *
@@ -675,6 +715,9 @@ export const OPERATIONS = [
   { operationId: "posts_unpublish", resource: "posts", method: "unpublish", httpMethod: "POST", path: "/api/posts/{postId}/unpublish", idempotent: false, paginated: false },
   { operationId: "posts_edit_published", resource: "posts", method: "editPublished", httpMethod: "POST", path: "/api/posts/{postId}/edit-published", idempotent: false, paginated: false },
   { operationId: "posts_retry", resource: "posts", method: "retry", httpMethod: "POST", path: "/api/posts/{postId}/retry", idempotent: true, paginated: false },
+  { operationId: "posts_submit", resource: "posts", method: "submit", httpMethod: "POST", path: "/api/posts/{postId}/submit", idempotent: false, paginated: false },
+  { operationId: "posts_approve", resource: "posts", method: "approve", httpMethod: "POST", path: "/api/posts/{postId}/approve", idempotent: true, paginated: false },
+  { operationId: "posts_reject", resource: "posts", method: "reject", httpMethod: "POST", path: "/api/posts/{postId}/reject", idempotent: false, paginated: false },
   { operationId: "media_upload_create", resource: "media", method: "createUpload", httpMethod: "POST", path: "/api/media/uploads", idempotent: false, paginated: false },
   { operationId: "media_upload_status", resource: "media", method: "getUpload", httpMethod: "GET", path: "/api/media/uploads/{uploadId}", idempotent: false, paginated: false },
   { operationId: "accounts_list", resource: "accounts", method: "list", httpMethod: "GET", path: "/api/accounts", idempotent: false, paginated: true },
