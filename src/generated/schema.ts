@@ -630,7 +630,7 @@ export interface paths {
         };
         /**
          * Post analytics
-         * @description Metrics of your published posts, newest first: one `platformPosts` entry per account the post went to, with views, reach, likes, comments, shares and saves (null when the platform does not report one). Pass `postId` for one post. `analyticsStatus` says why an entry has no metrics. Use it for per-post numbers; for totals per account over a date range use analytics_overview, for follower counts over time analytics_followers, and for a post's publish status posts_get. Filter by `postId`, `platform`, `platformSetId` or `accountId`; paginated with `limit` and `offset`. 404 POST_NOT_FOUND or ACCOUNT_NOT_FOUND for an id that is not yours. Analytics cover Facebook Pages, Instagram, Threads, TikTok, Bluesky, YouTube and Pinterest accounts (on YouTube and Pinterest only posts published through Ampost; LinkedIn once its API access is approved), X accounts that opted in with accounts_set_analytics (Max and Scale; only posts published through Ampost), and Telegram followers (no post metrics). Discord has no analytics: asking for it fails with 422 `ANALYTICS_NOT_AVAILABLE_ON_PLATFORM`. When none of the matching accounts has analytics enabled the call fails with 403 `ANALYTICS_NOT_ENABLED` (its `details.accounts` say why per account). Ampost reads analytics in the background and serves the stored numbers: each account about hourly (daily on the Free plan), a post's metrics hourly in its first 48 hours, every 6 hours up to 14 days and daily up to 90 days. X posts are read daily in their first 3 days and weekly up to 29 days, which costs the plan's X units. Meta itself can lag 24-48 hours. `syncedAt` says when each number was read.
+         * @description Metrics of your published posts, newest first: one `platformPosts` entry per account the post went to, with views, reach, likes, comments, shares and saves (null when the platform does not report one). Pass `postId` for one post. `analyticsStatus` says why an entry has no metrics. Use it for per-post numbers; for totals per account over a date range use analytics_overview, for follower counts over time analytics_followers, and for a post's publish status posts_get. Filter by `postId`, `platform`, `platformSetId` or `accountId`; paginated with `limit` and `offset`. 404 POST_NOT_FOUND or ACCOUNT_NOT_FOUND for an id that is not yours. Analytics cover Facebook Pages, Instagram, Threads, Bluesky, YouTube and Pinterest accounts (on YouTube and Pinterest only posts published through Ampost), TikTok accounts once TikTok is open to the user (it is coming soon; LinkedIn is coming soon and has no analytics), X accounts that opted in with accounts_set_analytics (Max and Scale; only posts published through Ampost), and Telegram followers (no post metrics). Discord has no analytics: asking for it fails with 422 `ANALYTICS_NOT_AVAILABLE_ON_PLATFORM`. When none of the matching accounts has analytics enabled the call fails with 403 `ANALYTICS_NOT_ENABLED` (its `details.accounts` say why per account). Ampost reads analytics in the background and serves the stored numbers: each account about hourly, a post's metrics hourly in its first 48 hours, every 6 hours up to 14 days and daily up to 90 days; on the Free plan accounts and post metrics are read daily, posts up to 90 days old. X posts are read daily in their first 3 days and weekly up to 29 days, which costs the plan's X units. Meta itself can lag 24-48 hours. `syncedAt` says when each number was read.
          *
          *     MCP tool: `analytics_posts`. Key scope: `analytics:read`.
          */
@@ -652,7 +652,7 @@ export interface paths {
         };
         /**
          * Analytics overview
-         * @description Per account and in total, for posts published between `from` and `to` (UTC days, default the last 30): post count, summed views, reach, likes, comments, shares and saves, followers and their change, and sync state. These are the dashboard's numbers. `unavailableAccounts` lists matching accounts without analytics and why. Use it for a summary or a period comparison (call it twice with different ranges); for each post's own metrics use analytics_posts, and for the day-by-day follower curve analytics_followers. Filter by `platform`, `platformSetId` or `accountId`; not paginated. A range longer than 90 days or with `from` after `to` is 400 VALIDATION_FAILED. Analytics cover Facebook Pages, Instagram, Threads, TikTok, Bluesky, YouTube and Pinterest accounts (on YouTube and Pinterest only posts published through Ampost; LinkedIn once its API access is approved), X accounts that opted in with accounts_set_analytics (Max and Scale; only posts published through Ampost), and Telegram followers (no post metrics). Discord has no analytics: asking for it fails with 422 `ANALYTICS_NOT_AVAILABLE_ON_PLATFORM`. When none of the matching accounts has analytics enabled the call fails with 403 `ANALYTICS_NOT_ENABLED` (its `details.accounts` say why per account). Ampost reads analytics in the background and serves the stored numbers: each account about hourly (daily on the Free plan), a post's metrics hourly in its first 48 hours, every 6 hours up to 14 days and daily up to 90 days. X posts are read daily in their first 3 days and weekly up to 29 days, which costs the plan's X units. Meta itself can lag 24-48 hours. `syncedAt` says when each number was read.
+         * @description Per account and in total, for posts published between `from` and `to` (UTC days, default the last 30): post count, summed views, reach, likes, comments, shares and saves, followers and their change, and sync state. These are the dashboard's numbers. `unavailableAccounts` lists matching accounts without analytics and why. Use it for a summary or a period comparison (call it twice with different ranges); for each post's own metrics use analytics_posts, and for the day-by-day follower curve analytics_followers. Filter by `platform`, `platformSetId` or `accountId`; not paginated. A range longer than 90 days or with `from` after `to` is 400 VALIDATION_FAILED. Analytics cover Facebook Pages, Instagram, Threads, Bluesky, YouTube and Pinterest accounts (on YouTube and Pinterest only posts published through Ampost), TikTok accounts once TikTok is open to the user (it is coming soon; LinkedIn is coming soon and has no analytics), X accounts that opted in with accounts_set_analytics (Max and Scale; only posts published through Ampost), and Telegram followers (no post metrics). Discord has no analytics: asking for it fails with 422 `ANALYTICS_NOT_AVAILABLE_ON_PLATFORM`. When none of the matching accounts has analytics enabled the call fails with 403 `ANALYTICS_NOT_ENABLED` (its `details.accounts` say why per account). Ampost reads analytics in the background and serves the stored numbers: each account about hourly, a post's metrics hourly in its first 48 hours, every 6 hours up to 14 days and daily up to 90 days; on the Free plan accounts and post metrics are read daily, posts up to 90 days old. X posts are read daily in their first 3 days and weekly up to 29 days, which costs the plan's X units. Meta itself can lag 24-48 hours. `syncedAt` says when each number was read.
          *
          *     MCP tool: `analytics_overview`. Key scope: `analytics:read`.
          */
@@ -674,7 +674,7 @@ export interface paths {
         };
         /**
          * Follower history
-         * @description Follower count per account with one daily snapshot per day between `from` and `to` (UTC days, default the last 30). History starts when Ampost first read the account; a day without a snapshot is missing. Use it to chart follower growth; for the start, end and change of a range in one number per account use analytics_overview, and for post metrics analytics_posts. Filter by `platform`, `platformSetId` or `accountId`; paginated by account with `limit` and `offset`. A range longer than 90 days or with `from` after `to` is 400 VALIDATION_FAILED. Analytics cover Facebook Pages, Instagram, Threads, TikTok, Bluesky, YouTube and Pinterest accounts (on YouTube and Pinterest only posts published through Ampost; LinkedIn once its API access is approved), X accounts that opted in with accounts_set_analytics (Max and Scale; only posts published through Ampost), and Telegram followers (no post metrics). Discord has no analytics: asking for it fails with 422 `ANALYTICS_NOT_AVAILABLE_ON_PLATFORM`. When none of the matching accounts has analytics enabled the call fails with 403 `ANALYTICS_NOT_ENABLED` (its `details.accounts` say why per account). Ampost reads analytics in the background and serves the stored numbers: each account about hourly (daily on the Free plan), a post's metrics hourly in its first 48 hours, every 6 hours up to 14 days and daily up to 90 days. X posts are read daily in their first 3 days and weekly up to 29 days, which costs the plan's X units. Meta itself can lag 24-48 hours. `syncedAt` says when each number was read.
+         * @description Follower count per account with one daily snapshot per day between `from` and `to` (UTC days, default the last 30). History starts when Ampost first read the account; a day without a snapshot is missing. Use it to chart follower growth; for the start, end and change of a range in one number per account use analytics_overview, and for post metrics analytics_posts. Filter by `platform`, `platformSetId` or `accountId`; paginated by account with `limit` and `offset`. A range longer than 90 days or with `from` after `to` is 400 VALIDATION_FAILED. Analytics cover Facebook Pages, Instagram, Threads, Bluesky, YouTube and Pinterest accounts (on YouTube and Pinterest only posts published through Ampost), TikTok accounts once TikTok is open to the user (it is coming soon; LinkedIn is coming soon and has no analytics), X accounts that opted in with accounts_set_analytics (Max and Scale; only posts published through Ampost), and Telegram followers (no post metrics). Discord has no analytics: asking for it fails with 422 `ANALYTICS_NOT_AVAILABLE_ON_PLATFORM`. When none of the matching accounts has analytics enabled the call fails with 403 `ANALYTICS_NOT_ENABLED` (its `details.accounts` say why per account). Ampost reads analytics in the background and serves the stored numbers: each account about hourly, a post's metrics hourly in its first 48 hours, every 6 hours up to 14 days and daily up to 90 days; on the Free plan accounts and post metrics are read daily, posts up to 90 days old. X posts are read daily in their first 3 days and weekly up to 29 days, which costs the plan's X units. Meta itself can lag 24-48 hours. `syncedAt` says when each number was read.
          *
          *     MCP tool: `analytics_followers`. Key scope: `analytics:read`.
          */
@@ -880,6 +880,19 @@ export interface components {
                 /** @description Extra context, for example the invalid field or the validation issues */
                 details?: {
                     [key: string]: unknown;
+                };
+                /** @description Only on errors the caller cannot fix: offer the user to report it with this tool or endpoint, including the request and its X-Request-Id. */
+                report?: {
+                    /**
+                     * @description The MCP tool that reports it
+                     * @constant
+                     */
+                    tool: "feedback_submit";
+                    /**
+                     * @description The REST endpoint that reports it
+                     * @constant
+                     */
+                    endpoint: "POST /api/feedback";
                 };
             };
         };
@@ -1827,6 +1840,19 @@ export interface components {
                  */
                 code: "USER_CANCELLED" | "SUPERSEDED" | "REQUEST_EXPIRED" | "API_KEY_REVOKED" | "PLATFORM_SET_NOT_FOUND" | "ACCOUNT_LIMIT_REACHED" | "PLATFORM_SET_ALREADY_HAS_THIS_PLATFORM" | "ACCOUNT_ALREADY_CONNECTED" | "ACCOUNT_MISMATCH" | "SOCIAL_ACCOUNT_IN_USE" | "OAUTH_DENIED" | "REQUIRED_PERMISSIONS_MISSING" | "PLATFORM_ACCOUNT_MISSING" | "CONNECTION_FAILED";
                 message: string;
+                /** @description Only on errors the caller cannot fix: offer the user to report it with this tool or endpoint, including the request and its X-Request-Id. */
+                report?: {
+                    /**
+                     * @description The MCP tool that reports it
+                     * @constant
+                     */
+                    tool: "feedback_submit";
+                    /**
+                     * @description The REST endpoint that reports it
+                     * @constant
+                     */
+                    endpoint: "POST /api/feedback";
+                };
             } | null;
             /**
              * Format: date-time
@@ -2901,7 +2927,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -3054,7 +3080,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -3238,7 +3264,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -3582,7 +3608,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -3814,7 +3840,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -4061,7 +4087,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -4343,7 +4369,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -4576,7 +4602,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -4861,7 +4887,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -5167,7 +5193,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -5458,7 +5484,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -5750,7 +5776,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -6044,7 +6070,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -6337,7 +6363,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -6634,7 +6660,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -6927,7 +6953,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -7113,7 +7139,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -7296,7 +7322,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -7476,7 +7502,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -7672,7 +7698,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -7873,7 +7899,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -8078,7 +8104,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -8270,7 +8296,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -8491,7 +8517,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -8688,7 +8714,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -8868,7 +8894,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -9049,7 +9075,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -9240,7 +9266,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -9412,7 +9438,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -9591,7 +9617,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -9772,7 +9798,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -9887,7 +9913,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description `INSUFFICIENT_SCOPE`, `UPGRADE_REQUIRED`, `ACCOUNT_SUSPENDED`. Each code is described under Errors in the docs. */
+            /** @description `INSUFFICIENT_SCOPE`, `ACCOUNT_SUSPENDED`. Each code is described under Errors in the docs. */
             403: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -9955,7 +9981,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -10161,7 +10187,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -10280,7 +10306,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description `INSUFFICIENT_SCOPE`, `UPGRADE_REQUIRED`, `ACCOUNT_SUSPENDED`. Each code is described under Errors in the docs. */
+            /** @description `INSUFFICIENT_SCOPE`, `ACCOUNT_SUSPENDED`. Each code is described under Errors in the docs. */
             403: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -10348,7 +10374,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -10588,7 +10614,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -10819,7 +10845,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -11021,7 +11047,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -11206,7 +11232,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -11417,7 +11443,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -11601,7 +11627,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -11769,7 +11795,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -11962,7 +11988,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -12157,7 +12183,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -12398,7 +12424,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -12595,7 +12621,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -12749,7 +12775,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -13008,7 +13034,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error. The body is `{ error: { code, message, details? } }`. */
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
             default: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
