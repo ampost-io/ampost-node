@@ -10,7 +10,7 @@ export interface paths {
         };
         /**
          * Get the current workspace
-         * @description Return the workspace this key or connection acts in: its `id`, `name` and whether it is your `personal` one, your `userId` and `role` there, `access` (the scopes and platform sets this call may use, already narrowed to your role) and its `members` with their user id, name, email and role. Every post, account and platform set you reach belongs to this workspace; a key or connection works in one workspace only, so to act in another, use a key made there. A post's `createdBy` is one of the members' `userId`: use this to say who created a post. Any valid key may call it.
+         * @description Return the workspace this key or connection acts in: its `id`, `name` and whether it is your `personal` one, your `userId` and `role` there, `access` (the scopes and platform sets this call may use, already narrowed to your role) and its `members` with their user id, name, email and role. Every post, account and platform set you reach belongs to this workspace; a key or connection works in one workspace only, so to act in another, use a key made there. A post's `createdBy` is one of the members' `userId`: use this to say who created a post. `xUnits`: the plan's X units this 30-day period (null: no limit); posts_validate gives a post's cost. Any valid key may call it.
          *
          *     MCP tool: `workspace_get`. Key scope: none (any key).
          */
@@ -1915,6 +1915,10 @@ export interface components {
                 retryable: boolean;
                 platformCode: number | null;
                 platformSubcode: number | null;
+                /** @description Some codes only, e.g. X's QUOTA_EXCEEDED: unitsNeeded, unitsLeft, resetsAt */
+                details?: {
+                    [key: string]: unknown;
+                };
             } | null;
             /** @description Why a skipped comment was not posted; null otherwise */
             reason: string | null;
@@ -1959,6 +1963,10 @@ export interface components {
                 retryable: boolean;
                 platformCode: number | null;
                 platformSubcode: number | null;
+                /** @description Some codes only, e.g. X's QUOTA_EXCEEDED: unitsNeeded, unitsLeft, resetsAt */
+                details?: {
+                    [key: string]: unknown;
+                };
             } | null;
             /**
              * Format: date-time
@@ -1997,6 +2005,10 @@ export interface components {
                 retryable: boolean;
                 platformCode: number | null;
                 platformSubcode: number | null;
+                /** @description Some codes only, e.g. X's QUOTA_EXCEEDED: unitsNeeded, unitsLeft, resetsAt */
+                details?: {
+                    [key: string]: unknown;
+                };
             } | null;
             /** @description On a `published` account: why the last posts_unpublish or posts_edit_published left it as it was, e.g. `UNPUBLISH_NOT_SUPPORTED` or `EDIT_NOT_SUPPORTED` where the platform has no API for it, or the platform's own refusal. The post is still live; nothing failed. Null otherwise. */
             notice: {
@@ -2005,6 +2017,10 @@ export interface components {
                 retryable: boolean;
                 platformCode: number | null;
                 platformSubcode: number | null;
+                /** @description Some codes only, e.g. X's QUOTA_EXCEEDED: unitsNeeded, unitsLeft, resetsAt */
+                details?: {
+                    [key: string]: unknown;
+                };
             } | null;
             /** @description Notes that did not fail the post, e.g. alt text this platform does not take (left out), or YouTube made an upload private that was not asked to be, or refused the playlist or thumbnail. Empty when there are none. */
             warnings: string[];
@@ -2055,6 +2071,21 @@ export interface components {
             decidedBy: string | null;
             decidedAt: string | null;
         };
+        /** @description Units by cause: post 1 per post without a link (thread items, first comment), link 13 per post with one, media 1 each, altText 1 each */
+        XUnitBreakdown: {
+            post: number;
+            link: number;
+            media: number;
+            altText: number;
+        };
+        XUnitsQuote: {
+            needed: number;
+            breakdown: components["schemas"]["XUnitBreakdown"];
+            /** @description Left before this post; null: no limit */
+            left: number | null;
+            perPeriod: number | null;
+            resetsAt: string | null;
+        };
         Post: {
             id: string;
             /**
@@ -2098,6 +2129,60 @@ export interface components {
              * @description ISO 8601 timestamp
              */
             updatedAt: string;
+        };
+        CreatedPost: {
+            id: string;
+            /**
+             * @description Post status. `deleted`: every account's post was deleted from its platform (posts_unpublish).
+             * @enum {string}
+             */
+            status: "draft" | "scheduled" | "queued" | "posting" | "published" | "partial" | "failed" | "discarded" | "deleted";
+            /** @description The platform sets and platforms the post goes to, as in the request */
+            targets: components["schemas"]["PostTarget"][];
+            /** @description Every platform the post goes to, once each */
+            platforms: ("instagram" | "facebook" | "linkedin" | "tiktok" | "threads" | "twitter" | "discord" | "telegram" | "bluesky" | "youtube" | "pinterest")[];
+            text: string;
+            /** @description Comment posted on each new post right after it publishes */
+            firstComment: string | null;
+            linkUrl: string | null;
+            media: components["schemas"]["Media"][];
+            mediaFit: components["schemas"]["MediaFit"];
+            /** @description Follow-up posts published after the post, each a reply to the one before. Empty when there is none. */
+            thread: components["schemas"]["ThreadItem"][];
+            options: components["schemas"]["PostOptions"];
+            scheduledFor: string | null;
+            /** @description The platform set whose queue slot the post holds (`useQueue`); null once it is rescheduled or was not queued */
+            queuePlatformSetId: string | null;
+            source: ("api" | "mcp" | "dashboard" | "canary") | null;
+            /** @description User id of the workspace member who created the post (workspace_get lists the members with their names). It stays the same when someone else edits or publishes it. */
+            createdBy: string;
+            /** @description Your own object from posts_create, unchanged. Webhook post events carry it too. */
+            metadata: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Approval mode: present once the post was submitted for approval (posts_submit, or posts_create by a caller whose posts need approval). Absent otherwise. */
+            approval?: components["schemas"]["PostApproval"];
+            platformPosts: components["schemas"]["PlatformPost"][];
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp
+             */
+            updatedAt: string;
+            /** @description When the post goes to X: each X account's cost in X units and what was left before it */
+            xUnits?: {
+                platformSetId: string;
+                needed: number;
+                breakdown: components["schemas"]["XUnitBreakdown"];
+                /** @description Left before this post; null: no limit */
+                left: number | null;
+                perPeriod: number | null;
+                resetsAt: string | null;
+            }[];
         };
         PostList: {
             data: components["schemas"]["Post"][];
@@ -2143,6 +2228,8 @@ export interface components {
             warnings: components["schemas"]["ValidationIssue"][];
             /** @description What Ampost would convert for this platform, per media item */
             mediaConversion: components["schemas"]["MediaConversionPreview"][];
+            /** @description X only: what the post costs in X units and what is left; `X_UNITS_INSUFFICIENT` in `errors` when it does not fit. Null on other platforms */
+            xUnits: components["schemas"]["XUnitsQuote"] | null;
         };
         PostValidation: {
             /** @description No errors here or in any target: posts_create would accept this request and, for `publishNow`, every account would publish */
@@ -2785,6 +2872,19 @@ export interface components {
             };
             /** @description Everyone in the workspace, Owner first */
             members: components["schemas"]["WorkspaceMember"][];
+            /** @description The X allowance of the workspace's plan (the Owner's): a post costs 1 X unit, 13 with a link, plus 1 per image or video and 1 per alt text. Null when the plan has no limit */
+            xUnits: {
+                /** @description X units spent in this 30-day period */
+                used: number;
+                /** @description The plan's X units per 30 days (Free 15, Pro 200, Max 660, Scale 1,320) */
+                limit: number;
+                left: number;
+                /**
+                 * Format: date-time
+                 * @description When the period ends; before the first X post, 30 days from now
+                 */
+                resetsAt: string;
+            } | null;
         };
     };
     responses: never;
@@ -2856,7 +2956,13 @@ export interface operations {
                      *           "role": "editor",
                      *           "joinedAt": "2026-11-12T14:30:00.000Z"
                      *         }
-                     *       ]
+                     *       ],
+                     *       "xUnits": {
+                     *         "used": 14,
+                     *         "limit": 200,
+                     *         "left": 186,
+                     *         "resetsAt": "2026-12-30T08:12:00.000Z"
+                     *       }
                      *     }
                      */
                     "application/json": components["schemas"]["Workspace"];
@@ -2881,7 +2987,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description `ACCOUNT_SUSPENDED`. Each code is described under Errors in the docs. */
+            /** @description `X_UNITS_INSUFFICIENT`, `ACCOUNT_SUSPENDED`. Each code is described under Errors in the docs. */
             403: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -3472,7 +3578,7 @@ export interface operations {
                      *       "updatedAt": "2026-10-06T09:00:04.000Z"
                      *     }
                      */
-                    "application/json": components["schemas"]["Post"];
+                    "application/json": components["schemas"]["CreatedPost"];
                 };
             };
             /** @description `INVALID_REQUEST`, `VALIDATION_FAILED`, `CONTENT_TOO_LONG`, `UNSUPPORTED_MEDIA_TYPE`, `UNSUPPORTED_MEDIA_CONFIG`, `MIXED_MEDIA_NOT_SUPPORTED`, `INVALID_PLACEMENT`, `MEDIA_FETCH_FAILED`, `PLATFORM_NOT_CONNECTED`. Each code is described under Errors in the docs. */
@@ -3521,7 +3627,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description `INSUFFICIENT_SCOPE`, `PLATFORM_SET_NOT_ALLOWED`, `UPGRADE_REQUIRED`, `PLATFORM_COMING_SOON`, `SCHEDULED_POSTS_LIMIT_REACHED`, `ACCOUNT_SUSPENDED`, `APPROVAL_REQUIRED`. Each code is described under Errors in the docs. */
+            /** @description `INSUFFICIENT_SCOPE`, `PLATFORM_SET_NOT_ALLOWED`, `UPGRADE_REQUIRED`, `PLATFORM_COMING_SOON`, `SCHEDULED_POSTS_LIMIT_REACHED`, `X_UNITS_INSUFFICIENT`, `ACCOUNT_SUSPENDED`, `APPROVAL_REQUIRED`. Each code is described under Errors in the docs. */
             403: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
@@ -3708,7 +3814,8 @@ export interface operations {
                      *             }
                      *           ],
                      *           "warnings": [],
-                     *           "mediaConversion": []
+                     *           "mediaConversion": [],
+                     *           "xUnits": null
                      *         },
                      *         {
                      *           "platform": "twitter",
@@ -3729,7 +3836,19 @@ export interface operations {
                      *               ],
                      *               "final": true
                      *             }
-                     *           ]
+                     *           ],
+                     *           "xUnits": {
+                     *             "needed": 4,
+                     *             "breakdown": {
+                     *               "post": 2,
+                     *               "link": 0,
+                     *               "media": 1,
+                     *               "altText": 1
+                     *             },
+                     *             "left": 186,
+                     *             "perPeriod": 200,
+                     *             "resetsAt": "2027-03-10T08:12:00Z"
+                     *           }
                      *         }
                      *       ]
                      *     }
@@ -3783,7 +3902,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description `INSUFFICIENT_SCOPE`, `PLATFORM_COMING_SOON`, `ACCOUNT_SUSPENDED`. Each code is described under Errors in the docs. */
+            /** @description `INSUFFICIENT_SCOPE`, `PLATFORM_COMING_SOON`, `X_UNITS_INSUFFICIENT`, `ACCOUNT_SUSPENDED`. Each code is described under Errors in the docs. */
             403: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */

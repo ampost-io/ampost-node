@@ -79,7 +79,14 @@ export type ThreadItem = components["schemas"]["ThreadItem"];
 export type PlatformPost = components["schemas"]["PlatformPost"];
 export type PostTarget = components["schemas"]["PostTarget"];
 export type PostApproval = components["schemas"]["PostApproval"];
+/**
+ * Units by cause: post 1 per post without a link (thread items, first comment), link 13 per post with one, media 1 each, altText 1 each
+ */
+
+export type XUnitBreakdown = components["schemas"]["XUnitBreakdown"];
+export type XUnitsQuote = components["schemas"]["XUnitsQuote"];
 export type Post = components["schemas"]["Post"];
+export type CreatedPost = components["schemas"]["CreatedPost"];
 export type PostList = components["schemas"]["PostList"];
 export type ValidationIssue = components["schemas"]["ValidationIssue"];
 export type MediaConversionPreview = components["schemas"]["MediaConversionPreview"];
