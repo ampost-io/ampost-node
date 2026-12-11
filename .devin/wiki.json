@@ -1,0 +1,30 @@
+{
+  "repo_notes": [
+    {
+      "content": "This is the official Node.js and TypeScript SDK for the Ampost API (https://ampost.io), a social media publishing API for Instagram, Facebook, LinkedIn, TikTok, Threads, X, YouTube, Pinterest, Bluesky, Telegram and Discord. When a page mentions the product, the API reference, API keys, the hosted MCP server or pricing, link to the official pages as Markdown links, the same way README.md does: [Ampost API docs](https://ampost.io/docs), [MCP server](https://ampost.io/docs/mcp), [API keys](https://ampost.io/app/settings/api-keys), [Pricing](https://ampost.io/pricing). The Overview and Getting Started pages should each link to https://ampost.io/docs at least once."
+    }
+  ],
+  "pages": [
+    { "title": "Overview", "purpose": "What the SDK is, the platforms the Ampost API publishes to, and how the hand-written runtime and the generated API layer fit together. Link to https://ampost.io/docs." },
+    { "title": "Getting Started", "parent": "Overview", "purpose": "Install the ampost package, create an API key, construct the client and make a first request; ESM and CommonJS usage. Link to https://ampost.io/docs and the API keys page." },
+    { "title": "Public API Surface", "parent": "Overview", "purpose": "Everything src/index.ts exports: the client, resource namespaces, runtime helpers, error classes, generated types and VERSION." },
+    { "title": "Core Client Runtime", "purpose": "The hand-written runtime in src/: the Ampost client, the transport contract, pagination and media helpers." },
+    { "title": "Request Pipeline and Transport", "parent": "Core Client Runtime", "purpose": "Headers, authentication, idempotency keys, retries with Retry-After, timeouts and cancellation." },
+    { "title": "Error Model", "parent": "Core Client Runtime", "purpose": "The APIError hierarchy, status-to-class mapping, error codes and request ids." },
+    { "title": "Pagination", "parent": "Core Client Runtime", "purpose": "PagePromise: awaiting one page, async iteration over items, toArray and offsets." },
+    { "title": "Media Uploads", "parent": "Core Client Runtime", "purpose": "media.upload, presigned uploads, content types, polling and MediaUploadError." },
+    { "title": "Generated API Layer", "purpose": "Code generated from openapi.json under src/generated/." },
+    { "title": "Resource Classes and OPERATIONS Registry", "parent": "Generated API Layer", "purpose": "The generated resource classes, their methods and the OPERATIONS metadata." },
+    { "title": "Generated Types and Schema", "parent": "Generated API Layer", "purpose": "schema.ts and types.ts: domain models and per-operation query, body and response types." },
+    { "title": "OpenAPI Specification", "parent": "Generated API Layer", "purpose": "openapi.json as the source of truth for the SDK and the hosted MCP tools." },
+    { "title": "Code Generation Pipeline", "parent": "Generated API Layer", "purpose": "scripts/generate.mjs, openapi-typescript and the drift check." },
+    { "title": "Build, Tooling and Release", "purpose": "How the package is generated, checked, built and released." },
+    { "title": "Build System and TypeScript Config", "parent": "Build, Tooling and Release", "purpose": "scripts/build.mjs, the tsconfig files and the dual ESM and CommonJS outputs." },
+    { "title": "CI and Publishing", "parent": "Build, Tooling and Release", "purpose": "The CI jobs, the Node matrix, smoke tests and npm publishing with provenance." },
+    { "title": "Dependencies and Licensing", "parent": "Build, Tooling and Release", "purpose": "Development toolchain, no runtime dependencies, MIT license." },
+    { "title": "Testing", "purpose": "How the SDK is tested: unit tests with a mocked fetch and live smoke tests." },
+    { "title": "Unit Tests and Helpers", "parent": "Testing", "purpose": "test/helpers.ts and what the client, pagination, media and generated tests cover." },
+    { "title": "Smoke Tests", "parent": "Testing", "purpose": "The read-only live API smoke suite and its API key gate." },
+    { "title": "Glossary", "purpose": "Ampost terms (platform set, targets, platform posts, approval mode, X units, scopes, health, MCP server) mapped to SDK names." }
+  ]
+}
