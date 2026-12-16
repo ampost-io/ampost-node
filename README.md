@@ -1,8 +1,8 @@
 # Ampost Node.js SDK
 
 The official TypeScript and JavaScript client for the [Ampost API](https://ampost.io/docs?ref=github):
-publish, schedule and track posts on Instagram, Facebook, Threads, X, YouTube, Pinterest, Bluesky,
-Telegram and Discord with one call.
+publish, schedule and track posts on Instagram, Facebook, Threads, TikTok, X, YouTube, Pinterest,
+Bluesky, Telegram and Discord with one call.
 
 - Typed requests and responses for every endpoint, generated from the [OpenAPI document](https://api.ampost.io/openapi.json)
 - Retries on 429 and 5xx with `Retry-After`, automatic `Idempotency-Key`s, typed errors
