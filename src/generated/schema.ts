@@ -62,7 +62,7 @@ export interface paths {
         put?: never;
         /**
          * Create, schedule or publish a post
-         * @description Create a post for one or more platforms. `targets` lists platform sets, each with its platforms; omit `platformSetId` for your default set. List several sets to reach several accounts of the same platform in one post (each set holds one account per platform); `platformPosts` then has one entry per account. Without `scheduledFor` it is a draft; set `publishNow` to publish it right away, or `scheduledFor` to publish later. `media` items are public URLs with a required `type` (REST also accepts multipart file uploads up to 4 MB per request; for larger files or files on the user's device use media_upload_create). Use `options.<platform>` for per-platform text and settings. `firstComment` is posted as a comment (a reply on X, Threads and Bluesky) on each new post right after it publishes; a failed comment leaves the post published with `platformPosts[].firstComment.status` failed. `thread` adds follow-up posts on X, Bluesky and Threads, each a reply to the one before (results in `platformPosts[].thread`). Call platforms_list (GET /api/platforms) for each platform's limits, placements and options. In approval mode, a drafts-only key or an Editor gets a draft that waits for an approver instead (see posts_submit).
+         * @description Create a post for one or more platforms. `targets` lists platform sets, each with its platforms; omit `platformSetId` for your default set. List several sets to reach several accounts of the same platform in one post (each set holds one account per platform); `platformPosts` then has one entry per account. Without `scheduledFor` it is a draft; set `publishNow` to publish it right away, or `scheduledFor` to publish later. `media` items are public URLs with a required `type` (REST also accepts multipart file uploads up to 4 MB per request; for larger files use media_upload_direct when you have the file, media_upload_create when it is on the user's device). Use `options.<platform>` for per-platform text and settings. `firstComment` is posted as a comment (a reply on X, Threads and Bluesky) on each new post right after it publishes; a failed comment leaves the post published with `platformPosts[].firstComment.status` failed. `thread` adds follow-up posts on X, Bluesky and Threads, each a reply to the one before (results in `platformPosts[].thread`). Call platforms_list (GET /api/platforms) for each platform's limits, placements and options. In approval mode, a drafts-only key or an Editor gets a draft that waits for an approver instead (see posts_submit).
          *
          *     MCP tool: `posts_create`. Key scope: `posts:write` or `posts:propose`.
          */
@@ -305,6 +305,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/media/uploads/direct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a file you have
+         * @description For a file you (the agent or app) have: you upload it, the user does nothing; never ask them to open a page for it. Returns `uploadUrl` + `method` + `headers`: PUT the file there with `x-content-type` set to its MIME type, within 60 minutes. Then poll media_upload_status; once completed, its `files` are `media[]` items for posts_create. For files on the user's device use media_upload_create. Unused files are deleted 24 hours after the upload was created. At most 20 upload links accept files at once (`RATE_LIMITED` with `Retry-After` past that), and each of them holds 200 MB of the plan's media storage while it accepts files (`QUOTA_EXCEEDED` with `details.quota` `storedMediaBytes` when that does not fit).
+         *
+         *     MCP tool: `media_upload_direct`. Key scope: `media:write`.
+         */
+        post: operations["media_upload_direct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/media/uploads": {
         parameters: {
             query?: never;
@@ -316,7 +338,7 @@ export interface paths {
         put?: never;
         /**
          * Start a media upload
-         * @description Get a way to upload a local file for a post. Media in posts_create must be a public URL; use this when the user has the file on their device or you have the file itself. Returns `uploadPageUrl`, an Ampost page where the user uploads files in a browser (in MCP, a client that supports URL elicitation asks the user to open it itself and leaves `uploadPageUrl` out), and `uploadUrl` + `method` + `headers` to PUT one file directly. Both stop accepting files after 60 minutes. Then poll media_upload_status; when it is completed, its `files` are `media[]` items for posts_create. Files that no post uses are deleted 24 hours after the upload was created (by the hourly cleanup). At most 20 upload links accept files at once (`RATE_LIMITED` with `Retry-After` past that), and each of them holds 200 MB of the plan's media storage while it accepts files (`QUOTA_EXCEEDED` with `details.quota` `storedMediaBytes` when that does not fit).
+         * @description For files on the user's device: they upload them on an Ampost page (media in posts_create must be public URLs). If you have the file, use media_upload_direct instead. Returns `uploadPageUrl`, an Ampost page where the user uploads files in a browser (in MCP, a client that supports URL elicitation asks the user to open it itself and leaves `uploadPageUrl` out), and `uploadUrl` + `method` + `headers` to PUT one file directly. Both stop accepting files after 60 minutes. Then poll media_upload_status; when it is completed, its `files` are `media[]` items for posts_create. Files that no post uses are deleted 24 hours after the upload was created. At most 20 upload links accept files at once (`RATE_LIMITED` with `Retry-After` past that), and each of them holds 200 MB of the plan's media storage while it accepts files (`QUOTA_EXCEEDED` with `details.quota` `storedMediaBytes` when that does not fit).
          *
          *     MCP tool: `media_upload_create`. Key scope: `media:write`.
          */
@@ -336,7 +358,7 @@ export interface paths {
         };
         /**
          * Get a media upload
-         * @description Read a media upload: `pending` until files arrive, `completed` with `files`, `failed` with `error` (the direct upload's content was not the type it was sent as), or `expired`. Poll every 3-5 seconds after media_upload_create. Each item in `files` is a `media[]` item (`url`, `type`, `mimeType`, `sizeBytes`, `width`, `height`, `durationSeconds`): pass them to posts_create unchanged.
+         * @description Read a media upload: `pending` until files arrive, `completed` with `files`, `failed` with `error` (the direct upload's content was not the type it was sent as), or `expired`. Poll every 3-5 seconds after media_upload_direct or media_upload_create. Each item in `files` is a `media[]` item (`url`, `type`, `mimeType`, `sizeBytes`, `width`, `height`, `durationSeconds`): pass them to posts_create unchanged.
          *
          *     MCP tool: `media_upload_status`. Key scope: `media:write`.
          */
@@ -918,7 +940,7 @@ export interface components {
             height?: number | null;
             /** @description Video duration in seconds */
             durationSeconds?: number | null;
-            /** @description Alt text (image description) for accessibility. Sent to the platforms that take it, up to each one's `altText.maxLength` in GET /api/platforms; elsewhere it is left out with a warning on the platform post. */
+            /** @description Alt text (image description). Sent where the platform takes it, up to its `altText.maxLength` (GET /api/platforms); elsewhere left out with a warning on the platform post. */
             altText?: string | null;
             /** @description Thumbnail image URL */
             thumbnailUrl?: string | null;
@@ -991,12 +1013,12 @@ export interface components {
         PostOptions: {
             /** @description Instagram options. */
             instagram?: {
-                /** @description Text for this platform instead of the post's `text`. */
+                /** @description Overrides the post's `text`. */
                 text?: string;
-                /** @description First comment for this platform instead of the post's `firstComment`; `""` posts none here. */
+                /** @description Overrides the post's `firstComment`; `""` for none. */
                 firstComment?: string;
                 /**
-                 * @description Where the post appears. Allowed values depend on the media; see `placements` in GET /api/platforms. When omitted: one image is `feed`, 2+ images are `carousel`, one video is `reel`. A `story` disappears after 24 hours.
+                 * @description Where the post appears; allowed values per media in `placements` (GET /api/platforms). Default: one image is `feed`, 2+ images are `carousel`, one video is `reel`. A `story` disappears after 24 hours.
                  * @enum {string}
                  */
                 placement?: "feed" | "story" | "reel" | "carousel";
@@ -1025,21 +1047,21 @@ export interface components {
             };
             /** @description Facebook options. */
             facebook?: {
-                /** @description Text for this platform instead of the post's `text`. */
+                /** @description Overrides the post's `text`. */
                 text?: string;
-                /** @description First comment for this platform instead of the post's `firstComment`; `""` posts none here. */
+                /** @description Overrides the post's `firstComment`; `""` for none. */
                 firstComment?: string;
                 /**
-                 * @description Where the post appears. Allowed values depend on the media; see `placements` in GET /api/platforms. When omitted: `feed`. A `story` disappears after 24 hours.
+                 * @description Where the post appears; allowed values per media in `placements` (GET /api/platforms). Default: `feed`. A `story` disappears after 24 hours.
                  * @enum {string}
                  */
                 placement?: "feed" | "story" | "reel";
             };
             /** @description LinkedIn options. */
             linkedin?: {
-                /** @description Text for this platform instead of the post's `text`. */
+                /** @description Overrides the post's `text`. */
                 text?: string;
-                /** @description First comment for this platform instead of the post's `firstComment`; `""` posts none here. */
+                /** @description Overrides the post's `firstComment`; `""` for none. */
                 firstComment?: string;
                 /**
                  * @description Who can see the post. Default PUBLIC.
@@ -1057,7 +1079,7 @@ export interface components {
             };
             /** @description TikTok options. */
             tiktok?: {
-                /** @description Text for this platform instead of the post's `text`. */
+                /** @description Overrides the post's `text`. */
                 text?: string;
                 /**
                  * @description Required unless `inboxDraft`; no default, the user picks it from the account's `platformMetadata.privacyLevelOptions`.
@@ -1084,30 +1106,30 @@ export interface components {
                 brandOrganicToggle?: boolean;
                 /** @description Video only: AI-generated. */
                 isAigc?: boolean;
-                /** @description Send to the creator's TikTok inbox as a draft instead; they post it in the TikTok app. The account is `published` once it is in the inbox (with a warning); no privacy or consent needed. A video draft has no caption. */
+                /** @description Send to the creator's TikTok inbox as a draft; they post it in the TikTok app. The account is `published` once it is there (with a warning); no privacy or consent needed. Video drafts have no caption. */
                 inboxDraft?: boolean;
             };
             /** @description Threads options. */
             threads?: {
-                /** @description Text for this platform instead of the post's `text`. */
+                /** @description Overrides the post's `text`. */
                 text?: string;
-                /** @description First comment for this platform instead of the post's `firstComment`; `""` posts none here. */
+                /** @description Overrides the post's `firstComment`; `""` for none. */
                 firstComment?: string;
                 /** @description This platform's thread instead of `thread`; `[]` for none. */
                 thread?: components["schemas"]["ThreadItemInput"][];
             };
             /** @description X options. */
             twitter?: {
-                /** @description Text for this platform instead of the post's `text`. */
+                /** @description Overrides the post's `text`. */
                 text?: string;
-                /** @description First comment for this platform instead of the post's `firstComment`; `""` posts none here. */
+                /** @description Overrides the post's `firstComment`; `""` for none. */
                 firstComment?: string;
                 /** @description This platform's thread instead of `thread`; `[]` for none. */
                 thread?: components["schemas"]["ThreadItemInput"][];
             };
             /** @description Discord options. */
             discord?: {
-                /** @description Text for this platform instead of the post's `text`. */
+                /** @description Overrides the post's `text`. */
                 text?: string;
                 /** @description Rich embeds under the message. */
                 embeds?: components["schemas"]["DiscordEmbed"][];
@@ -1124,7 +1146,7 @@ export interface components {
             };
             /** @description Telegram options. */
             telegram?: {
-                /** @description Text for this platform instead of the post's `text`. */
+                /** @description Overrides the post's `text`. */
                 text?: string;
                 /**
                  * @description Format the text with Telegram's rules (escape plain characters); omit for plain text.
@@ -1142,9 +1164,9 @@ export interface components {
             };
             /** @description Bluesky options. */
             bluesky?: {
-                /** @description Text for this platform instead of the post's `text`. */
+                /** @description Overrides the post's `text`. */
                 text?: string;
-                /** @description First comment for this platform instead of the post's `firstComment`; `""` posts none here. */
+                /** @description Overrides the post's `firstComment`; `""` for none. */
                 firstComment?: string;
                 /** @description This platform's thread instead of `thread`; `[]` for none. */
                 thread?: components["schemas"]["ThreadItemInput"][];
@@ -1153,7 +1175,7 @@ export interface components {
             youtube?: {
                 /** @description Video description for YouTube instead of the post's `text`. */
                 text?: string;
-                /** @description First comment for this platform instead of the post's `firstComment`; `""` posts none here. */
+                /** @description Overrides the post's `firstComment`; `""` for none. */
                 firstComment?: string;
                 /** @description Video title, up to 100 characters, no `<` or `>`. The post's text becomes the description. When omitted: the text's first line, cut to 100 characters. */
                 title?: string;
@@ -1189,12 +1211,12 @@ export interface components {
         PostOptionsUpdate: {
             /** @description Instagram options; null removes them. */
             instagram?: {
-                /** @description Text for this platform instead of the post's `text`. */
+                /** @description Overrides the post's `text`. */
                 text?: string;
-                /** @description First comment for this platform instead of the post's `firstComment`; `""` posts none here. */
+                /** @description Overrides the post's `firstComment`; `""` for none. */
                 firstComment?: string;
                 /**
-                 * @description Where the post appears. Allowed values depend on the media; see `placements` in GET /api/platforms. When omitted: one image is `feed`, 2+ images are `carousel`, one video is `reel`. A `story` disappears after 24 hours.
+                 * @description Where the post appears; allowed values per media in `placements` (GET /api/platforms). Default: one image is `feed`, 2+ images are `carousel`, one video is `reel`. A `story` disappears after 24 hours.
                  * @enum {string}
                  */
                 placement?: "feed" | "story" | "reel" | "carousel";
@@ -1223,21 +1245,21 @@ export interface components {
             } | null;
             /** @description Facebook options; null removes them. */
             facebook?: {
-                /** @description Text for this platform instead of the post's `text`. */
+                /** @description Overrides the post's `text`. */
                 text?: string;
-                /** @description First comment for this platform instead of the post's `firstComment`; `""` posts none here. */
+                /** @description Overrides the post's `firstComment`; `""` for none. */
                 firstComment?: string;
                 /**
-                 * @description Where the post appears. Allowed values depend on the media; see `placements` in GET /api/platforms. When omitted: `feed`. A `story` disappears after 24 hours.
+                 * @description Where the post appears; allowed values per media in `placements` (GET /api/platforms). Default: `feed`. A `story` disappears after 24 hours.
                  * @enum {string}
                  */
                 placement?: "feed" | "story" | "reel";
             } | null;
             /** @description LinkedIn options; null removes them. */
             linkedin?: {
-                /** @description Text for this platform instead of the post's `text`. */
+                /** @description Overrides the post's `text`. */
                 text?: string;
-                /** @description First comment for this platform instead of the post's `firstComment`; `""` posts none here. */
+                /** @description Overrides the post's `firstComment`; `""` for none. */
                 firstComment?: string;
                 /**
                  * @description Who can see the post. Default PUBLIC.
@@ -1255,7 +1277,7 @@ export interface components {
             } | null;
             /** @description TikTok options; null removes them. */
             tiktok?: {
-                /** @description Text for this platform instead of the post's `text`. */
+                /** @description Overrides the post's `text`. */
                 text?: string;
                 /**
                  * @description Required unless `inboxDraft`; no default, the user picks it from the account's `platformMetadata.privacyLevelOptions`.
@@ -1282,30 +1304,30 @@ export interface components {
                 brandOrganicToggle?: boolean;
                 /** @description Video only: AI-generated. */
                 isAigc?: boolean;
-                /** @description Send to the creator's TikTok inbox as a draft instead; they post it in the TikTok app. The account is `published` once it is in the inbox (with a warning); no privacy or consent needed. A video draft has no caption. */
+                /** @description Send to the creator's TikTok inbox as a draft; they post it in the TikTok app. The account is `published` once it is there (with a warning); no privacy or consent needed. Video drafts have no caption. */
                 inboxDraft?: boolean;
             } | null;
             /** @description Threads options; null removes them. */
             threads?: {
-                /** @description Text for this platform instead of the post's `text`. */
+                /** @description Overrides the post's `text`. */
                 text?: string;
-                /** @description First comment for this platform instead of the post's `firstComment`; `""` posts none here. */
+                /** @description Overrides the post's `firstComment`; `""` for none. */
                 firstComment?: string;
                 /** @description This platform's thread instead of `thread`; `[]` for none. */
                 thread?: components["schemas"]["ThreadItemInput"][];
             } | null;
             /** @description X options; null removes them. */
             twitter?: {
-                /** @description Text for this platform instead of the post's `text`. */
+                /** @description Overrides the post's `text`. */
                 text?: string;
-                /** @description First comment for this platform instead of the post's `firstComment`; `""` posts none here. */
+                /** @description Overrides the post's `firstComment`; `""` for none. */
                 firstComment?: string;
                 /** @description This platform's thread instead of `thread`; `[]` for none. */
                 thread?: components["schemas"]["ThreadItemInput"][];
             } | null;
             /** @description Discord options; null removes them. */
             discord?: {
-                /** @description Text for this platform instead of the post's `text`. */
+                /** @description Overrides the post's `text`. */
                 text?: string;
                 /** @description Rich embeds under the message. */
                 embeds?: components["schemas"]["DiscordEmbed"][];
@@ -1322,7 +1344,7 @@ export interface components {
             } | null;
             /** @description Telegram options; null removes them. */
             telegram?: {
-                /** @description Text for this platform instead of the post's `text`. */
+                /** @description Overrides the post's `text`. */
                 text?: string;
                 /**
                  * @description Format the text with Telegram's rules (escape plain characters); omit for plain text.
@@ -1340,9 +1362,9 @@ export interface components {
             } | null;
             /** @description Bluesky options; null removes them. */
             bluesky?: {
-                /** @description Text for this platform instead of the post's `text`. */
+                /** @description Overrides the post's `text`. */
                 text?: string;
-                /** @description First comment for this platform instead of the post's `firstComment`; `""` posts none here. */
+                /** @description Overrides the post's `firstComment`; `""` for none. */
                 firstComment?: string;
                 /** @description This platform's thread instead of `thread`; `[]` for none. */
                 thread?: components["schemas"]["ThreadItemInput"][];
@@ -1351,7 +1373,7 @@ export interface components {
             youtube?: {
                 /** @description Video description for YouTube instead of the post's `text`. */
                 text?: string;
-                /** @description First comment for this platform instead of the post's `firstComment`; `""` posts none here. */
+                /** @description Overrides the post's `firstComment`; `""` for none. */
                 firstComment?: string;
                 /** @description Video title, up to 100 characters, no `<` or `>`. The post's text becomes the description. When omitted: the text's first line, cut to 100 characters. */
                 title?: string;
@@ -1881,7 +1903,7 @@ export interface components {
             height?: number | null;
             /** @description Video duration in seconds */
             durationSeconds?: number | null;
-            /** @description Alt text (image description) for accessibility. Sent to the platforms that take it, up to each one's `altText.maxLength` in GET /api/platforms; elsewhere it is left out with a warning on the platform post. */
+            /** @description Alt text (image description). Sent where the platform takes it, up to its `altText.maxLength` (GET /api/platforms); elsewhere left out with a warning on the platform post. */
             altText?: string | null;
             /** @description Thumbnail image URL */
             thumbnailUrl?: string | null;
@@ -1929,7 +1951,7 @@ export interface components {
             updatedAt: string;
         };
         /**
-         * @description How media outside a platform's aspect ratio is fitted (`media.conversion` in GET /api/platforms), e.g. Instagram feed 4:5 to 1.91:1, Reels, Stories and TikTok 9:16, and on Pinterest a carousel's later images to the first one's ratio. pad: bars around the whole frame (white on images, black on video); crop: the centre fills the frame; none: the ratio stays as uploaded (a platform that requires one may refuse it). Default: pad.
+         * @description How media outside a platform's aspect ratio is fitted (`media.conversion` in GET /api/platforms), e.g. Instagram feed 4:5 to 1.91:1, Reels, Stories and TikTok 9:16, Pinterest carousel images to the first one's ratio. pad: bars around the frame (white on images, black on video); crop: the centre fills the frame; none: kept as uploaded (a platform that requires a ratio may refuse it). Default: pad.
          * @enum {string}
          */
         MediaFit: "pad" | "crop" | "none";
@@ -2592,6 +2614,37 @@ export interface components {
             /**
              * Format: date-time
              * @description The page and `uploadUrl` stop accepting files at this time
+             */
+            expiresAt: string;
+        };
+        MediaUploadDirect: {
+            /** Format: uuid */
+            id: string;
+            /** @constant */
+            status: "pending";
+            /**
+             * Format: uri
+             * @description PUT the file's bytes here yourself, as the request body
+             */
+            uploadUrl: string;
+            /**
+             * @description HTTP method for `uploadUrl`
+             * @constant
+             */
+            method: "PUT";
+            /** @description Headers for `uploadUrl`. Also send `x-content-type` with the file's MIME type. */
+            headers: {
+                [key: string]: string;
+            };
+            limits: components["schemas"]["MediaUploadLimits"];
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description `uploadUrl` stops accepting the file at this time
              */
             expiresAt: string;
         };
@@ -3387,7 +3440,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Idempotency key (1-255 visible ASCII characters, for example a UUID). A retry with the same key and arguments within 24 hours returns the first result instead of running again. Send a new key for each new action. The same key with another request is 409 `IDEMPOTENCY_KEY_REUSED`; while the first request still runs, 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Only successful responses are kept (24 hours); after an error the same key can be retried. */
+                /** @description Idempotency key (1-255 visible ASCII characters, e.g. a UUID): a retry with the same key and arguments within 24 hours returns the first result. Use a new key per action. The same key with another request is 409 `IDEMPOTENCY_KEY_REUSED`; while the first request still runs, 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Only successful responses are kept (24 hours); after an error the same key can be retried. */
                 "Idempotency-Key"?: string;
             };
             path?: never;
@@ -3976,7 +4029,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Idempotency key (1-255 visible ASCII characters, for example a UUID). A retry with the same key and arguments within 24 hours returns the first result instead of running again. Send a new key for each new action. The same key with another request is 409 `IDEMPOTENCY_KEY_REUSED`; while the first request still runs, 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Only successful responses are kept (24 hours); after an error the same key can be retried. */
+                /** @description Idempotency key (1-255 visible ASCII characters, e.g. a UUID): a retry with the same key and arguments within 24 hours returns the first result. Use a new key per action. The same key with another request is 409 `IDEMPOTENCY_KEY_REUSED`; while the first request still runs, 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Only successful responses are kept (24 hours); after an error the same key can be retried. */
                 "Idempotency-Key"?: string;
             };
             path?: never;
@@ -5023,7 +5076,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Idempotency key (1-255 visible ASCII characters, for example a UUID). A retry with the same key and arguments within 24 hours returns the first result instead of running again. Send a new key for each new action. The same key with another request is 409 `IDEMPOTENCY_KEY_REUSED`; while the first request still runs, 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Only successful responses are kept (24 hours); after an error the same key can be retried. */
+                /** @description Idempotency key (1-255 visible ASCII characters, e.g. a UUID): a retry with the same key and arguments within 24 hours returns the first result. Use a new key per action. The same key with another request is 409 `IDEMPOTENCY_KEY_REUSED`; while the first request still runs, 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Only successful responses are kept (24 hours); after an error the same key can be retried. */
                 "Idempotency-Key"?: string;
             };
             path: {
@@ -5912,7 +5965,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Idempotency key (1-255 visible ASCII characters, for example a UUID). A retry with the same key and arguments within 24 hours returns the first result instead of running again. Send a new key for each new action. The same key with another request is 409 `IDEMPOTENCY_KEY_REUSED`; while the first request still runs, 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Only successful responses are kept (24 hours); after an error the same key can be retried. */
+                /** @description Idempotency key (1-255 visible ASCII characters, e.g. a UUID): a retry with the same key and arguments within 24 hours returns the first result. Use a new key per action. The same key with another request is 409 `IDEMPOTENCY_KEY_REUSED`; while the first request still runs, 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Only successful responses are kept (24 hours); after an error the same key can be retried. */
                 "Idempotency-Key"?: string;
             };
             path: {
@@ -6499,7 +6552,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Idempotency key (1-255 visible ASCII characters, for example a UUID). A retry with the same key and arguments within 24 hours returns the first result instead of running again. Send a new key for each new action. The same key with another request is 409 `IDEMPOTENCY_KEY_REUSED`; while the first request still runs, 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Only successful responses are kept (24 hours); after an error the same key can be retried. */
+                /** @description Idempotency key (1-255 visible ASCII characters, e.g. a UUID): a retry with the same key and arguments within 24 hours returns the first result. Use a new key per action. The same key with another request is 409 `IDEMPOTENCY_KEY_REUSED`; while the first request still runs, 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Only successful responses are kept (24 hours); after an error the same key can be retried. */
                 "Idempotency-Key"?: string;
             };
             path: {
@@ -7085,6 +7138,191 @@ export interface operations {
             };
         };
     };
+    media_upload_direct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "fileName": "launch.mp4"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateMediaUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Upload a file you have */
+            201: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    /** @description Size of the operation's token bucket: requests allowed at once, refilled at this many per window */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description Requests allowed right now (tokens left in the bucket) */
+                    "X-RateLimit-Remaining"?: number;
+                    /** @description When the bucket is full again, in Unix seconds */
+                    "X-RateLimit-Reset"?: number;
+                    /** @description The plan's API requests per 30 days (`apiRequestsPerMonth`); not sent when no limit applies */
+                    "X-Quota-Limit"?: number;
+                    /** @description API requests left in the 30-day period after this one; at 0 the next call gets 429 `QUOTA_EXCEEDED` */
+                    "X-Quota-Remaining"?: number;
+                    /** @description When the 30-day period resets, in Unix seconds */
+                    "X-Quota-Reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "3c7e9a1b-5d2f-4e8a-9b6c-1f3d5a7e9c20",
+                     *       "status": "pending",
+                     *       "uploadUrl": "https://vercel.com/api/blob/?pathname=uploads%2F3c7e9a1b-5d2f-4e8a-9b6c-1f3d5a7e9c20%2Flaunch.mp4",
+                     *       "method": "PUT",
+                     *       "headers": {
+                     *         "authorization": "Bearer vercel_blob_client_...",
+                     *         "x-api-version": "12",
+                     *         "x-vercel-blob-access": "public",
+                     *         "x-add-random-suffix": "0"
+                     *       },
+                     *       "limits": {
+                     *         "maxFiles": 35,
+                     *         "maxSizeBytes": 209715200,
+                     *         "mimeTypes": [
+                     *           "image/jpeg",
+                     *           "image/png",
+                     *           "image/webp",
+                     *           "video/mp4",
+                     *           "video/quicktime",
+                     *           "video/webm"
+                     *         ]
+                     *       },
+                     *       "createdAt": "2026-10-06T12:00:00.000Z",
+                     *       "expiresAt": "2026-10-06T13:00:00.000Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["MediaUploadDirect"];
+                };
+            };
+            /** @description `INVALID_REQUEST`, `VALIDATION_FAILED`. Each code is described under Errors in the docs. */
+            400: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "VALIDATION_FAILED",
+                     *         "message": "media[0].type: Invalid option: expected one of \"image\"|\"video\"",
+                     *         "details": {
+                     *           "issues": [
+                     *             {
+                     *               "path": "media[0].type",
+                     *               "message": "Invalid option: expected one of \"image\"|\"video\""
+                     *             }
+                     *           ]
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `UNAUTHORIZED`. Each code is described under Errors in the docs. */
+            401: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "UNAUTHORIZED",
+                     *         "message": "Send a valid API key as Authorization: Bearer <API key>. Create one at https://ampost.io/app/settings/api-keys; docs: https://ampost.io/docs/authentication"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `INSUFFICIENT_SCOPE`, `ACCOUNT_SUSPENDED`. Each code is described under Errors in the docs. */
+            403: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INSUFFICIENT_SCOPE",
+                     *         "message": "This API key or connected app does not have the posts:write scope that posts_create needs. Create a key with it at https://ampost.io/app/settings/api-keys, or connect the app again and allow posts:write.",
+                     *         "details": {
+                     *           "requiredScope": "posts:write"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `RATE_LIMITED` (the operation's bucket is empty) or `QUOTA_EXCEEDED` (the plan's 30-day API requests or post quota is used up). `details.retryAfterSeconds` matches `Retry-After`. */
+            429: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    /** @description Size of the operation's token bucket: requests allowed at once, refilled at this many per window */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description Requests allowed right now (tokens left in the bucket) */
+                    "X-RateLimit-Remaining"?: number;
+                    /** @description When the bucket is full again, in Unix seconds */
+                    "X-RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before the next request can pass */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "QUOTA_EXCEEDED",
+                     *         "message": "Post limit reached (15 posts in 30 days). It resets at 2026-11-05T09:00:00.000Z.",
+                     *         "details": {
+                     *           "quota": "postsPerMonth",
+                     *           "limit": 15,
+                     *           "used": 15,
+                     *           "resetsAt": "2026-11-05T09:00:00.000Z",
+                     *           "tier": "free",
+                     *           "upgradeUrl": "https://ampost.io/app/settings/billing"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error. The body is `{ error: { code, message, details?, report? } }`. When `error.report` is present, the error is on Ampost's side or the platform's, not the caller's: offer the user to report it with that tool (`feedback_submit`, or `POST /api/feedback`), including the request and its `X-Request-Id`. */
+            default: {
+                headers: {
+                    /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     media_upload_create: {
         parameters: {
             query?: never;
@@ -7276,7 +7514,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Media upload id (UUID): `id` from media_upload_create */
+                /** @description Media upload id (UUID): `id` from media_upload_direct or media_upload_create */
                 uploadId: string;
             };
             cookie?: never;
@@ -8653,7 +8891,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Idempotency key (1-255 visible ASCII characters, for example a UUID). A retry with the same key and arguments within 24 hours returns the first result instead of running again. Send a new key for each new action. The same key with another request is 409 `IDEMPOTENCY_KEY_REUSED`; while the first request still runs, 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Only successful responses are kept (24 hours); after an error the same key can be retried. */
+                /** @description Idempotency key (1-255 visible ASCII characters, e.g. a UUID): a retry with the same key and arguments within 24 hours returns the first result. Use a new key per action. The same key with another request is 409 `IDEMPOTENCY_KEY_REUSED`; while the first request still runs, 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Only successful responses are kept (24 hours); after an error the same key can be retried. */
                 "Idempotency-Key"?: string;
             };
             path?: never;
@@ -9211,7 +9449,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Idempotency key (1-255 visible ASCII characters, for example a UUID). A retry with the same key and arguments within 24 hours returns the first result instead of running again. Send a new key for each new action. The same key with another request is 409 `IDEMPOTENCY_KEY_REUSED`; while the first request still runs, 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Only successful responses are kept (24 hours); after an error the same key can be retried. */
+                /** @description Idempotency key (1-255 visible ASCII characters, e.g. a UUID): a retry with the same key and arguments within 24 hours returns the first result. Use a new key per action. The same key with another request is 409 `IDEMPOTENCY_KEY_REUSED`; while the first request still runs, 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Only successful responses are kept (24 hours); after an error the same key can be retried. */
                 "Idempotency-Key"?: string;
             };
             path?: never;
@@ -11368,7 +11606,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Idempotency key (1-255 visible ASCII characters, for example a UUID). A retry with the same key and arguments within 24 hours returns the first result instead of running again. Send a new key for each new action. The same key with another request is 409 `IDEMPOTENCY_KEY_REUSED`; while the first request still runs, 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Only successful responses are kept (24 hours); after an error the same key can be retried. */
+                /** @description Idempotency key (1-255 visible ASCII characters, e.g. a UUID): a retry with the same key and arguments within 24 hours returns the first result. Use a new key per action. The same key with another request is 409 `IDEMPOTENCY_KEY_REUSED`; while the first request still runs, 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Only successful responses are kept (24 hours); after an error the same key can be retried. */
                 "Idempotency-Key"?: string;
             };
             path?: never;
@@ -12911,7 +13149,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Idempotency key (1-255 visible ASCII characters, for example a UUID). A retry with the same key and arguments within 24 hours returns the first result instead of running again. Send a new key for each new action. The same key with another request is 409 `IDEMPOTENCY_KEY_REUSED`; while the first request still runs, 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Only successful responses are kept (24 hours); after an error the same key can be retried. */
+                /** @description Idempotency key (1-255 visible ASCII characters, e.g. a UUID): a retry with the same key and arguments within 24 hours returns the first result. Use a new key per action. The same key with another request is 409 `IDEMPOTENCY_KEY_REUSED`; while the first request still runs, 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Only successful responses are kept (24 hours); after an error the same key can be retried. */
                 "Idempotency-Key"?: string;
             };
             path?: never;

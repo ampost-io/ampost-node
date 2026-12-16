@@ -69,7 +69,7 @@ export type MediaFileInput = components["schemas"]["MediaFileInput"];
 export type Media = components["schemas"]["Media"];
 export type PlatformFirstComment = components["schemas"]["PlatformFirstComment"];
 /**
- * How media outside a platform's aspect ratio is fitted (`media.conversion` in GET /api/platforms), e.g. Instagram feed 4:5 to 1.91:1, Reels, Stories and TikTok 9:16, and on Pinterest a carousel's later images to the first one's ratio. pad: bars around the whole frame (white on images, black on video); crop: the centre fills the frame; none: the ratio stays as uploaded (a platform that requires one may refuse it). Default: pad.
+ * How media outside a platform's aspect ratio is fitted (`media.conversion` in GET /api/platforms), e.g. Instagram feed 4:5 to 1.91:1, Reels, Stories and TikTok 9:16, Pinterest carousel images to the first one's ratio. pad: bars around the frame (white on images, black on video); crop: the centre fills the frame; none: kept as uploaded (a platform that requires a ratio may refuse it). Default: pad.
  */
 
 export type MediaFit = components["schemas"]["MediaFit"];
@@ -125,6 +125,7 @@ export type FeedbackReceipt = components["schemas"]["FeedbackReceipt"];
 export type CreateMediaUploadRequest = components["schemas"]["CreateMediaUploadRequest"];
 export type MediaUploadLimits = components["schemas"]["MediaUploadLimits"];
 export type MediaUploadCreated = components["schemas"]["MediaUploadCreated"];
+export type MediaUploadDirect = components["schemas"]["MediaUploadDirect"];
 /**
  * An uploaded file in the `media[]` item shape: pass it to posts_create as is (add `altText` if you like). Type, size, width, height and duration are read from the file itself; images are re-saved without metadata (EXIF, GPS), so the URL is not the one the file was uploaded to. A video duration the container does not state is null.
  */
@@ -184,6 +185,8 @@ export type PostsSubmitResponse = operations["posts_submit"]["responses"][200]["
 export type PostsApproveResponse = operations["posts_approve"]["responses"][200]["content"]["application/json"];
 export type PostsRejectBody = NonNullable<operations["posts_reject"]["requestBody"]>["content"]["application/json"];
 export type PostsRejectResponse = operations["posts_reject"]["responses"][200]["content"]["application/json"];
+export type MediaUploadDirectBody = NonNullable<operations["media_upload_direct"]["requestBody"]>["content"]["application/json"];
+export type MediaUploadDirectResponse = operations["media_upload_direct"]["responses"][201]["content"]["application/json"];
 export type MediaUploadCreateBody = NonNullable<operations["media_upload_create"]["requestBody"]>["content"]["application/json"];
 export type MediaUploadCreateResponse = operations["media_upload_create"]["responses"][201]["content"]["application/json"];
 export type MediaUploadStatusResponse = operations["media_upload_status"]["responses"][200]["content"]["application/json"];
