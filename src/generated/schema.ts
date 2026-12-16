@@ -2396,7 +2396,7 @@ export interface components {
             platform: "instagram" | "facebook" | "linkedin" | "tiktok" | "threads" | "twitter" | "discord" | "telegram" | "bluesky" | "youtube" | "pinterest";
             platformSetId: string | null;
             /**
-             * @description `not_available_on_platform`: the platform has no analytics (Discord); Facebook, Instagram, Threads, TikTok (coming soon), Bluesky, X, YouTube, Pinterest and Telegram have them. `opt_in_required`: an X account whose analytics are off; X reads cost X units, turn them on with accounts_set_analytics. `platform_disabled`: LinkedIn, which is coming soon to Ampost. `page_not_selected`: the Facebook Page connection predates Page selection; reconnect it. `account_inactive`: the account is disconnected.
+             * @description `not_available_on_platform`: the platform has no analytics (Discord); Facebook, Instagram, Threads, TikTok, Bluesky, X, YouTube, Pinterest and Telegram have them. `opt_in_required`: an X account whose analytics are off; X reads cost X units, turn them on with accounts_set_analytics. `platform_disabled`: LinkedIn, which is coming soon to Ampost. `page_not_selected`: the Facebook Page connection predates Page selection; reconnect it. `account_inactive`: the account is disconnected.
              * @enum {string}
              */
             reason: "not_available_on_platform" | "opt_in_required" | "platform_disabled" | "page_not_selected" | "account_inactive";
