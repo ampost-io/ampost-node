@@ -10,7 +10,7 @@ export interface paths {
         };
         /**
          * Get the current workspace
-         * @description Return the workspace this key or connection acts in: its `id`, `name` and whether it is your `personal` one, your `userId` and `role` there, `access` (the scopes and platform sets this call may use, already narrowed to your role) and its `members` with their user id, name, email and role. Every post, account and platform set you reach belongs to this workspace; a key or connection works in one workspace only, so to act in another, use a key made there. A post's `createdBy` is one of the members' `userId`: use this to say who created a post. `xUnits`: the plan's X units this 30-day period (null: no limit); posts_validate gives a post's cost. Any valid key may call it.
+         * @description Return the workspace this key or connection acts in: its `id`, `name` and whether it is your `personal` one, your `userId` and `role` there, `access` (the scopes and platform sets this call may use, already narrowed to your role) and its `members` with their user id, name, email and role. Every post, account and platform set you reach belongs to this workspace; a key or connection works in one workspace only, so to act in another, use a key made there. A post's `createdBy` is one of the members' `userId`: use this to say who created a post. `xUnits`: the plan's X units this 30-day period (null: no limit); posts_validate gives a post's cost. `posts`, `scheduledPosts`: the same for the plan's post and scheduled-post limits. Any valid key may call it.
          *
          *     MCP tool: `workspace_get`. Key scope: none (any key).
          */
@@ -2945,6 +2945,28 @@ export interface components {
                  */
                 resetsAt: string;
             } | null;
+            /** @description Posts per 30 days (Free 15), counted when published or scheduled; null: no limit */
+            posts: {
+                used: number;
+                limit: number;
+                left: number;
+                /**
+                 * Format: date-time
+                 * @description ISO 8601 timestamp
+                 */
+                resetsAt: string;
+            } | null;
+            /** @description Scheduled posts per 30 days (Free 2), counted when first scheduled or queued; null: no limit */
+            scheduledPosts: {
+                used: number;
+                limit: number;
+                left: number;
+                /**
+                 * Format: date-time
+                 * @description ISO 8601 timestamp
+                 */
+                resetsAt: string;
+            } | null;
         };
     };
     responses: never;
@@ -3022,7 +3044,9 @@ export interface operations {
                      *         "limit": 200,
                      *         "left": 186,
                      *         "resetsAt": "2026-12-30T08:12:00.000Z"
-                     *       }
+                     *       },
+                     *       "posts": null,
+                     *       "scheduledPosts": null
                      *     }
                      */
                     "application/json": components["schemas"]["Workspace"];
