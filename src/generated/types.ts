@@ -2,6 +2,7 @@
 
 import type { components, operations } from "./schema.js";
 
+export type QuotaAllowance = components["schemas"]["QuotaAllowance"];
 export type Pagination = components["schemas"]["Pagination"];
 export type Error = components["schemas"]["Error"];
 /**

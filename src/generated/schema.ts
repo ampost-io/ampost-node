@@ -885,6 +885,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        QuotaAllowance: {
+            used: number;
+            limit: number;
+            left: number;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp
+             */
+            resetsAt: string;
+        };
         Pagination: {
             limit: number;
             offset: number;
@@ -2205,6 +2215,8 @@ export interface components {
                 perPeriod: number | null;
                 resetsAt: string | null;
             }[];
+            /** @description When it is scheduled on a plan with a limit (Free 2 per 30 days): the count after it */
+            scheduledPosts?: components["schemas"]["QuotaAllowance"];
         };
         PostList: {
             data: components["schemas"]["Post"][];
@@ -2263,6 +2275,8 @@ export interface components {
             scheduledFor: string | null;
             /** @description One entry per platform of each target: the platform post posts_create would make */
             targets: components["schemas"]["PostValidationTarget"][];
+            /** @description When it schedules on a plan with a limit (Free 2 per 30 days): the count before it */
+            scheduledPosts?: components["schemas"]["QuotaAllowance"];
         };
         /** @description Platforms of one platform set. Each goes to the set's account for that platform. */
         PostTargetInput: {
@@ -2946,27 +2960,9 @@ export interface components {
                 resetsAt: string;
             } | null;
             /** @description Posts per 30 days (Free 15), counted when published or scheduled; null: no limit */
-            posts: {
-                used: number;
-                limit: number;
-                left: number;
-                /**
-                 * Format: date-time
-                 * @description ISO 8601 timestamp
-                 */
-                resetsAt: string;
-            } | null;
+            posts: components["schemas"]["QuotaAllowance"] | null;
             /** @description Scheduled posts per 30 days (Free 2), counted when first scheduled or queued; null: no limit */
-            scheduledPosts: {
-                used: number;
-                limit: number;
-                left: number;
-                /**
-                 * Format: date-time
-                 * @description ISO 8601 timestamp
-                 */
-                resetsAt: string;
-            } | null;
+            scheduledPosts: components["schemas"]["QuotaAllowance"] | null;
         };
     };
     responses: never;
