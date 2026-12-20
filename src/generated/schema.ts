@@ -7210,7 +7210,7 @@ export interface operations {
                      *       "uploadUrl": "https://vercel.com/api/blob/?pathname=uploads%2F3c7e9a1b-5d2f-4e8a-9b6c-1f3d5a7e9c20%2Flaunch.mp4",
                      *       "method": "PUT",
                      *       "headers": {
-                     *         "authorization": "Bearer vercel_blob_client_...",
+                     *         "authorization": "Bearer <upload token>",
                      *         "x-api-version": "12",
                      *         "x-vercel-blob-access": "public",
                      *         "x-add-random-suffix": "0"
@@ -7396,7 +7396,7 @@ export interface operations {
                      *       "uploadUrl": "https://vercel.com/api/blob/?pathname=uploads%2F3c7e9a1b-5d2f-4e8a-9b6c-1f3d5a7e9c20%2Flaunch.mp4",
                      *       "method": "PUT",
                      *       "headers": {
-                     *         "authorization": "Bearer vercel_blob_client_...",
+                     *         "authorization": "Bearer <upload token>",
                      *         "x-api-version": "12",
                      *         "x-vercel-blob-access": "public",
                      *         "x-add-random-suffix": "0"
