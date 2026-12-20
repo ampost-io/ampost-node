@@ -614,7 +614,7 @@ export interface paths {
         head?: never;
         /**
          * Update a posting queue
-         * @description Set the time zone or the weekly slots of a platform set's queue; `slots` replaces the whole list. Queues are on every plan; on Free a queued post counts against 2 scheduled posts per 30 days. Posts already in the queue keep their time. Returns the saved queue; omitted fields keep their value. 403 PLATFORM_SET_NOT_ALLOWED for a set the key is restricted from; 404 PLATFORM_SET_NOT_FOUND for an unknown set. Each platform set has one queue: weekly slots (weekday and HH:MM) in an IANA time zone, which follow its daylight saving changes. posts_create with `useQueue: true` schedules the post in the set's next free slot. A slot is taken while a queued post is scheduled at its time; rescheduling, publishing or deleting the post frees it.
+         * @description Set the time zone or the weekly slots of a platform set's queue; `slots` replaces the whole list. Queues are on every plan; on Free a queued post counts against 5 scheduled posts per 30 days. Posts already in the queue keep their time. Returns the saved queue; omitted fields keep their value. 403 PLATFORM_SET_NOT_ALLOWED for a set the key is restricted from; 404 PLATFORM_SET_NOT_FOUND for an unknown set. Each platform set has one queue: weekly slots (weekday and HH:MM) in an IANA time zone, which follow its daylight saving changes. posts_create with `useQueue: true` schedules the post in the set's next free slot. A slot is taken while a queued post is scheduled at its time; rescheduling, publishing or deleting the post frees it.
          *
          *     MCP tool: `queue_update`. Key scope: `posts:write`.
          */
@@ -2215,7 +2215,7 @@ export interface components {
                 perPeriod: number | null;
                 resetsAt: string | null;
             }[];
-            /** @description When it is scheduled on a plan with a limit (Free 2 per 30 days): the count after it */
+            /** @description When it is scheduled on a plan with a limit (Free 5 per 30 days): the count after it */
             scheduledPosts?: components["schemas"]["QuotaAllowance"];
         };
         PostList: {
@@ -2275,7 +2275,7 @@ export interface components {
             scheduledFor: string | null;
             /** @description One entry per platform of each target: the platform post posts_create would make */
             targets: components["schemas"]["PostValidationTarget"][];
-            /** @description When it schedules on a plan with a limit (Free 2 per 30 days): the count before it */
+            /** @description When it schedules on a plan with a limit (Free 5 per 30 days): the count before it */
             scheduledPosts?: components["schemas"]["QuotaAllowance"];
         };
         /** @description Platforms of one platform set. Each goes to the set's account for that platform. */
