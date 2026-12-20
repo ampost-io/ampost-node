@@ -2961,7 +2961,7 @@ export interface components {
             } | null;
             /** @description Posts per 30 days (Free 15), counted when published or scheduled; null: no limit */
             posts: components["schemas"]["QuotaAllowance"] | null;
-            /** @description Scheduled posts per 30 days (Free 2), counted when first scheduled or queued; null: no limit */
+            /** @description Scheduled posts per 30 days (Free 5), counted when first scheduled or queued; null: no limit */
             scheduledPosts: components["schemas"]["QuotaAllowance"] | null;
         };
     };
