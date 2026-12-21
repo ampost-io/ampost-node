@@ -92,7 +92,15 @@ function collectOperations(spec) {
       const tag = op.tags?.[0] ?? "default";
       const prefix = `${tag.replace(/-/g, "_")}_`;
       const id = op.operationId;
-      const name = METHOD_NAMES[id] ?? camel(id.startsWith(prefix) ? id.slice(prefix.length) : id);
+      const methodName = (opId) => METHOD_NAMES[opId] ?? camel(opId.startsWith(prefix) ? opId.slice(prefix.length) : opId);
+      const name = methodName(id);
+      // A renamed operation lists its old ids in `x-former-operation-ids`: each keeps a deprecated
+      // method (when its derived name differs) and deprecated type aliases.
+      const formers = (op["x-former-operation-ids"] ?? []).map((formerId) => ({
+        id: formerId,
+        name: methodName(formerId),
+        typeName: pascal(formerId),
+      }));
       const parameters = op.parameters ?? [];
       const pathParams = parameters.filter((p) => p.in === "path").map((p) => p.name);
       // Path parameters in the order the path names them.
@@ -111,6 +119,7 @@ function collectOperations(spec) {
         id,
         tag,
         name,
+        formers,
         typeName: pascal(id),
         method: method.toUpperCase(),
         path,
@@ -144,23 +153,51 @@ function typesFile(spec, operations) {
     declare(name, `components["schemas"][${JSON.stringify(name)}]`, schema.description?.split("\n")[0]);
   }
   lines.push("");
+  const deprecated = [];
   for (const op of operations) {
     const ref = `operations[${JSON.stringify(op.id)}]`;
-    if (op.hasQuery) declare(`${op.typeName}Query`, `NonNullable<${ref}["parameters"]["query"]>`);
-    if (op.hasBody) declare(`${op.typeName}Body`, `NonNullable<${ref}["requestBody"]>["content"]["application/json"]`);
+    const suffixes = [];
+    if (op.hasQuery) {
+      declare(`${op.typeName}Query`, `NonNullable<${ref}["parameters"]["query"]>`);
+      suffixes.push("Query");
+    }
+    if (op.hasBody) {
+      declare(`${op.typeName}Body`, `NonNullable<${ref}["requestBody"]>["content"]["application/json"]`);
+      suffixes.push("Body");
+    }
     declare(
       `${op.typeName}Response`,
       op.hasResponse ? `${ref}["responses"][${op.successStatus}]["content"]["application/json"]` : "void",
+    );
+    suffixes.push("Response");
+    for (const former of op.formers) {
+      for (const suffix of suffixes) deprecated.push([former, op, suffix]);
+    }
+  }
+  if (deprecated.length) lines.push("");
+  for (const [former, op, suffix] of deprecated) {
+    declare(
+      `${former.typeName}${suffix}`,
+      `${op.typeName}${suffix}`,
+      `@deprecated Use ${op.typeName}${suffix}. Renamed from ${former.id} to ${op.id}.`,
     );
   }
   return `${lines.join("\n")}\n`;
 }
 
-function methodSource(op) {
+/** Parameter list (names with types) and return type of an operation method. */
+function signature(op) {
   const args = op.pathParams.map((name) => `${name}: string`);
   if (op.hasBody) args.push(`body${op.bodyRequired ? "" : "?"}: types.${op.typeName}Body`);
   if (op.hasQuery) args.push(`query${op.queryRequired ? "" : "?"}: types.${op.typeName}Query`);
   args.push(`options?: ${op.idempotent ? "IdempotentRequestOptions" : "RequestOptions"}`);
+  const response = `types.${op.typeName}Response`;
+  const returns = op.paginated ? `PagePromise<${response}>` : `Promise<${response}>`;
+  return { args, returns };
+}
+
+function methodSource(op) {
+  const { args, returns } = signature(op);
 
   const pathExpr = op.pathParams.length
     ? `\`${op.path.replace(/\{(\w+)\}/g, (_, name) => `\${encodePathParam(${name})}`)}\``
@@ -174,7 +211,6 @@ function methodSource(op) {
   const call = op.paginated
     ? `return this.transport.paginate<${response}>(${spec}, options);`
     : `return this.transport.request<${response}>(${spec}, options);`;
-  const returns = op.paginated ? `PagePromise<${response}>` : `Promise<${response}>`;
 
   const doc = docComment(
     [
@@ -189,6 +225,17 @@ function methodSource(op) {
     "  ",
   );
   return `${doc}  ${op.name}(${args.join(", ")}): ${returns} {\n    ${call}\n  }\n`;
+}
+
+/** A deprecated method under a former operation's name that calls the current one with the same arguments. */
+function aliasSource(op, former) {
+  const params = [...op.pathParams];
+  if (op.hasBody) params.push("body");
+  if (op.hasQuery) params.push("query");
+  params.push("options");
+  const { args, returns } = signature(op);
+  const doc = docComment([`@deprecated Use ${op.name}(). Renamed from ${former.id} to ${op.id}.`], "  ");
+  return `${doc}  ${former.name}(${args.join(", ")}): ${returns} {\n    return this.${op.name}(${params.join(", ")});\n  }\n`;
 }
 
 function resourcesFile(operations) {
@@ -211,6 +258,13 @@ function resourcesFile(operations) {
       names.add(op.name);
       out.push(methodSource(op));
     }
+    for (const op of operations.filter((o) => o.tag === tag)) {
+      for (const former of op.formers) {
+        if (names.has(former.name)) continue; // same method name as before, or taken by a current operation
+        names.add(former.name);
+        out.push(aliasSource(op, former));
+      }
+    }
     out[out.length - 1] = out[out.length - 1].replace(/\n$/, "");
     out.push("}\n");
   }
@@ -228,6 +282,18 @@ function resourcesFile(operations) {
     out.push(
       `  { operationId: ${JSON.stringify(op.id)}, resource: ${JSON.stringify(camel(op.tag))}, method: ${JSON.stringify(op.name)}, httpMethod: ${JSON.stringify(op.method)}, path: ${JSON.stringify(op.path)}, idempotent: ${op.idempotent}, paginated: ${op.paginated} },`,
     );
+  }
+  out.push("] as const;");
+  out.push("");
+  out.push("/** Deprecated methods kept under a renamed operation's former name (`x-former-operation-ids`). */");
+  out.push("export const DEPRECATED_METHODS = [");
+  for (const op of operations) {
+    for (const former of op.formers) {
+      if (former.name === op.name) continue;
+      out.push(
+        `  { formerOperationId: ${JSON.stringify(former.id)}, operationId: ${JSON.stringify(op.id)}, resource: ${JSON.stringify(camel(op.tag))}, method: ${JSON.stringify(former.name)}, replacement: ${JSON.stringify(op.name)} },`,
+      );
+    }
   }
   out.push("] as const;");
   return `${out.join("\n")}\n`;

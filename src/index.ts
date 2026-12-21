@@ -20,7 +20,7 @@ export {
 export { PagePromise } from "./pagination.js";
 export { MediaResource } from "./media.js";
 export type { UploadOptions, UploadSource, WaitOptions } from "./media.js";
-export { OPERATIONS } from "./generated/resources.js";
+export { DEPRECATED_METHODS, OPERATIONS } from "./generated/resources.js";
 export type * from "./generated/types.js";
 export type { components, operations, paths } from "./generated/schema.js";
 export { VERSION } from "./version.js";

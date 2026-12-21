@@ -134,12 +134,12 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Delete a post
+         * Discard an unpublished post
          * @description Discard a post that has not been published, including a scheduled one. The post stays readable with status `discarded`, and its media in Ampost storage is deleted. To take a published post down from the platforms, use posts_unpublish. Returns the discarded post. 404 POST_NOT_FOUND for an id that is not yours; 409 INVALID_STATUS_TRANSITION for a post that is posting, published, discarded or deleted. In approval mode, a key or member whose posts need approval discards only drafts (403 APPROVAL_REQUIRED otherwise).
          *
-         *     MCP tool: `posts_delete`. Key scope: `posts:write` or `posts:propose`.
+         *     MCP tool: `posts_discard`. Key scope: `posts:write` or `posts:propose`.
          */
-        delete: operations["posts_delete"];
+        delete: operations["posts_discard"];
         options?: never;
         head?: never;
         /**
@@ -184,7 +184,7 @@ export interface paths {
         put?: never;
         /**
          * Unpublish a post
-         * @description Take a published post down from the platforms: every account where it is published, or only the given `accountIds` (from `platformPosts[].accountId`). Each account's result is in `platformPosts`: `deleted`, or still `published` with `notice` saying why (`UNPUBLISH_NOT_SUPPORTED` on Instagram and TikTok, which have no delete API; the platform's own refusal otherwise, such as Telegram's 48-hour limit for bots). The post becomes `deleted` once no account has it; it stays readable in Ampost. YouTube deletes count in the channel's daily budget of edits and deletes (10, 3 on Free; `notice` `RATE_LIMITED` past it). Call platforms_list for `unpublish.supported` per platform. Deleting from X costs X units like a post. To discard a post that is not published yet, use posts_delete. 404 POST_NOT_FOUND for an id that is not yours; 409 INVALID_STATUS_TRANSITION when no given account has it published.
+         * @description Take a published post down from the platforms: every account where it is published, or only the given `accountIds` (from `platformPosts[].accountId`). Each account's result is in `platformPosts`: `deleted`, or still `published` with `notice` saying why (`UNPUBLISH_NOT_SUPPORTED` on Instagram and TikTok, which have no delete API; the platform's own refusal otherwise, such as Telegram's 48-hour limit for bots). The post becomes `deleted` once no account has it; it stays readable in Ampost. YouTube deletes count in the channel's daily budget of edits and deletes (10, 3 on Free; `notice` `RATE_LIMITED` past it). Call platforms_list for `unpublish.supported` per platform. Deleting from X costs X units like a post. To discard a post that is not published yet, use posts_discard. 404 POST_NOT_FOUND for an id that is not yours; 409 INVALID_STATUS_TRANSITION when no given account has it published.
          *
          *     MCP tool: `posts_unpublish`. Key scope: `posts:write`.
          */
@@ -4581,7 +4581,7 @@ export interface operations {
             };
         };
     };
-    posts_delete: {
+    posts_discard: {
         parameters: {
             query?: never;
             header?: never;
@@ -4593,7 +4593,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Delete a post */
+            /** @description Discard an unpublished post */
             200: {
                 headers: {
                     /** @description Id of this request. A valid incoming `X-Request-Id` (8-128 of `A-Z a-z 0-9 . _ : -`) is echoed, otherwise one is generated. Quote it when you contact support. */

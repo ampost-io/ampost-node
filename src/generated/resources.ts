@@ -128,16 +128,16 @@ export class Posts {
   }
 
   /**
-   * Delete a post
+   * Discard an unpublished post
    *
    * Discard a post that has not been published, including a scheduled one. The post stays readable with status `discarded`, and its media in Ampost storage is deleted. To take a published post down from the platforms, use posts_unpublish. Returns the discarded post. 404 POST_NOT_FOUND for an id that is not yours; 409 INVALID_STATUS_TRANSITION for a post that is posting, published, discarded or deleted. In approval mode, a key or member whose posts need approval discards only drafts (403 APPROVAL_REQUIRED otherwise).
    *
-   * MCP tool: `posts_delete`. Key scope: `posts:write` or `posts:propose`.
+   * MCP tool: `posts_discard`. Key scope: `posts:write` or `posts:propose`.
    *
    * `DELETE /api/posts/{postId}`
    */
-  delete(postId: string, options?: RequestOptions): Promise<types.PostsDeleteResponse> {
-    return this.transport.request<types.PostsDeleteResponse>({ method: "DELETE", path: `/api/posts/${encodePathParam(postId)}` }, options);
+  discard(postId: string, options?: RequestOptions): Promise<types.PostsDiscardResponse> {
+    return this.transport.request<types.PostsDiscardResponse>({ method: "DELETE", path: `/api/posts/${encodePathParam(postId)}` }, options);
   }
 
   /**
@@ -157,7 +157,7 @@ export class Posts {
   /**
    * Unpublish a post
    *
-   * Take a published post down from the platforms: every account where it is published, or only the given `accountIds` (from `platformPosts[].accountId`). Each account's result is in `platformPosts`: `deleted`, or still `published` with `notice` saying why (`UNPUBLISH_NOT_SUPPORTED` on Instagram and TikTok, which have no delete API; the platform's own refusal otherwise, such as Telegram's 48-hour limit for bots). The post becomes `deleted` once no account has it; it stays readable in Ampost. YouTube deletes count in the channel's daily budget of edits and deletes (10, 3 on Free; `notice` `RATE_LIMITED` past it). Call platforms_list for `unpublish.supported` per platform. Deleting from X costs X units like a post. To discard a post that is not published yet, use posts_delete. 404 POST_NOT_FOUND for an id that is not yours; 409 INVALID_STATUS_TRANSITION when no given account has it published.
+   * Take a published post down from the platforms: every account where it is published, or only the given `accountIds` (from `platformPosts[].accountId`). Each account's result is in `platformPosts`: `deleted`, or still `published` with `notice` saying why (`UNPUBLISH_NOT_SUPPORTED` on Instagram and TikTok, which have no delete API; the platform's own refusal otherwise, such as Telegram's 48-hour limit for bots). The post becomes `deleted` once no account has it; it stays readable in Ampost. YouTube deletes count in the channel's daily budget of edits and deletes (10, 3 on Free; `notice` `RATE_LIMITED` past it). Call platforms_list for `unpublish.supported` per platform. Deleting from X costs X units like a post. To discard a post that is not published yet, use posts_discard. 404 POST_NOT_FOUND for an id that is not yours; 409 INVALID_STATUS_TRANSITION when no given account has it published.
    *
    * MCP tool: `posts_unpublish`. Key scope: `posts:write`.
    *
@@ -232,6 +232,13 @@ export class Posts {
    */
   reject(postId: string, body: types.PostsRejectBody, options?: RequestOptions): Promise<types.PostsRejectResponse> {
     return this.transport.request<types.PostsRejectResponse>({ method: "POST", path: `/api/posts/${encodePathParam(postId)}/reject`, body }, options);
+  }
+
+  /**
+   * @deprecated Use discard(). Renamed from posts_delete to posts_discard.
+   */
+  delete(postId: string, options?: RequestOptions): Promise<types.PostsDiscardResponse> {
+    return this.discard(postId, options);
   }
 }
 
@@ -723,7 +730,7 @@ export const OPERATIONS = [
   { operationId: "posts_import_csv", resource: "posts", method: "importCsv", httpMethod: "POST", path: "/api/posts/bulk", idempotent: true, paginated: false },
   { operationId: "posts_get", resource: "posts", method: "get", httpMethod: "GET", path: "/api/posts/{postId}", idempotent: false, paginated: false },
   { operationId: "posts_update", resource: "posts", method: "update", httpMethod: "PATCH", path: "/api/posts/{postId}", idempotent: false, paginated: false },
-  { operationId: "posts_delete", resource: "posts", method: "delete", httpMethod: "DELETE", path: "/api/posts/{postId}", idempotent: false, paginated: false },
+  { operationId: "posts_discard", resource: "posts", method: "discard", httpMethod: "DELETE", path: "/api/posts/{postId}", idempotent: false, paginated: false },
   { operationId: "posts_publish", resource: "posts", method: "publish", httpMethod: "POST", path: "/api/posts/{postId}/publish", idempotent: true, paginated: false },
   { operationId: "posts_unpublish", resource: "posts", method: "unpublish", httpMethod: "POST", path: "/api/posts/{postId}/unpublish", idempotent: false, paginated: false },
   { operationId: "posts_edit_published", resource: "posts", method: "editPublished", httpMethod: "POST", path: "/api/posts/{postId}/edit-published", idempotent: false, paginated: false },
@@ -763,4 +770,9 @@ export const OPERATIONS = [
   { operationId: "webhooks_redeliver", resource: "webhooks", method: "redeliver", httpMethod: "POST", path: "/api/webhooks/endpoints/{webhookId}/deliveries/{deliveryId}/redeliver", idempotent: false, paginated: false },
   { operationId: "docs_search", resource: "docs", method: "search", httpMethod: "GET", path: "/api/docs/search", idempotent: false, paginated: false },
   { operationId: "feedback_submit", resource: "feedback", method: "submit", httpMethod: "POST", path: "/api/feedback", idempotent: true, paginated: false },
+] as const;
+
+/** Deprecated methods kept under a renamed operation's former name (`x-former-operation-ids`). */
+export const DEPRECATED_METHODS = [
+  { formerOperationId: "posts_delete", operationId: "posts_discard", resource: "posts", method: "delete", replacement: "discard" },
 ] as const;

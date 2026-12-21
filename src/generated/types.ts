@@ -173,7 +173,7 @@ export type PostsImportCsvResponse = operations["posts_import_csv"]["responses"]
 export type PostsGetResponse = operations["posts_get"]["responses"][200]["content"]["application/json"];
 export type PostsUpdateBody = NonNullable<operations["posts_update"]["requestBody"]>["content"]["application/json"];
 export type PostsUpdateResponse = operations["posts_update"]["responses"][200]["content"]["application/json"];
-export type PostsDeleteResponse = operations["posts_delete"]["responses"][200]["content"]["application/json"];
+export type PostsDiscardResponse = operations["posts_discard"]["responses"][200]["content"]["application/json"];
 export type PostsPublishResponse = operations["posts_publish"]["responses"][200]["content"]["application/json"];
 export type PostsUnpublishBody = NonNullable<operations["posts_unpublish"]["requestBody"]>["content"]["application/json"];
 export type PostsUnpublishResponse = operations["posts_unpublish"]["responses"][200]["content"]["application/json"];
@@ -238,3 +238,9 @@ export type DocsSearchQuery = NonNullable<operations["docs_search"]["parameters"
 export type DocsSearchResponse = operations["docs_search"]["responses"][200]["content"]["application/json"];
 export type FeedbackSubmitBody = NonNullable<operations["feedback_submit"]["requestBody"]>["content"]["application/json"];
 export type FeedbackSubmitResponse = operations["feedback_submit"]["responses"][201]["content"]["application/json"];
+
+/**
+ * @deprecated Use PostsDiscardResponse. Renamed from posts_delete to posts_discard.
+ */
+
+export type PostsDeleteResponse = PostsDiscardResponse;
