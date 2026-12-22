@@ -1581,7 +1581,7 @@ export interface components {
             displayName?: string;
             /** @description LinkedIn: the member's locale */
             locale?: string;
-            /** @description LinkedIn: whether posting as a Company Page is enabled */
+            /** @description LinkedIn: whether posting as a Company Page is enabled. Always false today: Company Pages are not supported */
             organizationPostingEnabled?: boolean;
             /** @description Instagram: the account type, for example BUSINESS or MEDIA_CREATOR. Pinterest: BUSINESS or PINNER */
             accountType?: string;
