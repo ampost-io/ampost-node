@@ -1642,7 +1642,7 @@ export interface components {
         };
         /** @description Whether Ampost collects analytics for the account. */
         AccountAnalytics: {
-            /** @description Ampost collects analytics on this platform (not on Discord) */
+            /** @description Ampost collects analytics on this platform (not on Discord or LinkedIn) */
             available: boolean;
             /** @description Analytics reads cost X units, so the account must opt in with accounts_set_analytics (X on Max and Scale) */
             optInRequired: boolean;
