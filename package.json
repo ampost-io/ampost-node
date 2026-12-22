@@ -1,7 +1,7 @@
 {
   "name": "ampost",
-  "version": "0.4.0",
-  "description": "Official Node.js and TypeScript SDK for the Ampost API: publish and schedule posts on Instagram, Facebook, Threads, TikTok, X, YouTube, Pinterest, Bluesky, Telegram and Discord with one call.",
+  "version": "0.4.1",
+  "description": "Official Node.js and TypeScript SDK for the Ampost API: publish and schedule posts on Instagram, Facebook, LinkedIn, Threads, TikTok, X, YouTube, Pinterest, Bluesky, Telegram and Discord with one call.",
   "license": "MIT",
   "author": "Ampost (https://ampost.io)",
   "homepage": "https://ampost.io/docs?ref=npm",
