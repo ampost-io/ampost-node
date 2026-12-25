@@ -316,7 +316,7 @@ export interface paths {
         put?: never;
         /**
          * Upload a file you have
-         * @description For a file you (the agent or app) have: you upload it, the user does nothing; never ask them to open a page for it. Returns `uploadUrl` + `method` + `headers`: PUT the file there with `x-content-type` set to its MIME type, within 60 minutes. Then poll media_upload_status; once completed, its `files` are `media[]` items for posts_create. For files on the user's device use media_upload_create. Unused files are deleted 24 hours after the upload was created. At most 20 upload links accept files at once (`RATE_LIMITED` with `Retry-After` past that), and each of them holds 200 MB of the plan's media storage while it accepts files (`QUOTA_EXCEEDED` with `details.quota` `storedMediaBytes` when that does not fit).
+         * @description For a file you (the agent or app) have: you upload it; never ask the user to open a page for it. Returns `uploadUrl` + `method` + `headers`: PUT the file there with `x-content-type` set to its MIME type, within 60 minutes. Then poll media_upload_status; once completed, its `files` are `media[]` items for posts_create. For files on the user's device use media_upload_create. Unused files are deleted after 24 hours. At most 20 links are open at once (`RATE_LIMITED` past that). Until its file arrives, a link holds `sizeBytes` of the plan's media storage (without it, up to 200 MB), and takes no larger file (`limits.maxSizeBytes`). No room: `QUOTA_EXCEEDED`.
          *
          *     MCP tool: `media_upload_direct`. Key scope: `media:write`.
          */
@@ -338,7 +338,7 @@ export interface paths {
         put?: never;
         /**
          * Start a media upload
-         * @description For files on the user's device: they upload them on an Ampost page (media in posts_create must be public URLs). If you have the file, use media_upload_direct instead. Returns `uploadPageUrl`, an Ampost page where the user uploads files in a browser (in MCP, a client that supports URL elicitation asks the user to open it itself and leaves `uploadPageUrl` out), and `uploadUrl` + `method` + `headers` to PUT one file directly. Both stop accepting files after 60 minutes. Then poll media_upload_status; when it is completed, its `files` are `media[]` items for posts_create. Files that no post uses are deleted 24 hours after the upload was created. At most 20 upload links accept files at once (`RATE_LIMITED` with `Retry-After` past that), and each of them holds 200 MB of the plan's media storage while it accepts files (`QUOTA_EXCEEDED` with `details.quota` `storedMediaBytes` when that does not fit).
+         * @description For files on the user's computer or phone: they upload them on an Ampost page (media in posts_create must be public URLs). If you have the file, use media_upload_direct instead. Returns `uploadPageUrl`, an Ampost page where the user uploads files in a browser (an MCP client with URL elicitation asks the user to open it itself and leaves `uploadPageUrl` out), and `uploadUrl` + `method` + `headers` to PUT one file directly. Both stop accepting files after 60 minutes. Then poll media_upload_status; when it is completed, its `files` are `media[]` items for posts_create. Unused files are deleted after 24 hours. At most 20 links are open at once (`RATE_LIMITED` past that). Until its file arrives, a link holds `sizeBytes` of the plan's media storage (without it, up to 200 MB), and takes no larger file (`limits.maxSizeBytes`). No room: `QUOTA_EXCEEDED`.
          *
          *     MCP tool: `media_upload_create`. Key scope: `media:write`.
          */
@@ -358,7 +358,7 @@ export interface paths {
         };
         /**
          * Get a media upload
-         * @description Read a media upload: `pending` until files arrive, `completed` with `files`, `failed` with `error` (the direct upload's content was not the type it was sent as), or `expired`. Poll every 3-5 seconds after media_upload_direct or media_upload_create. Each item in `files` is a `media[]` item (`url`, `type`, `mimeType`, `sizeBytes`, `width`, `height`, `durationSeconds`): pass them to posts_create unchanged.
+         * @description Read a media upload: `pending` until files arrive, `completed` with `files`, `failed` with `error` (the direct upload's content was not the type it was sent as), or `expired`. Poll every 3-5 seconds after media_upload_direct or media_upload_create. Each item in `files` is a `media[]` item: pass them to posts_create unchanged.
          *
          *     MCP tool: `media_upload_status`. Key scope: `media:write`.
          */
@@ -2586,13 +2586,15 @@ export interface components {
             attached: string[];
         };
         CreateMediaUploadRequest: {
-            /** @description File name for the direct upload, e.g. `launch.mp4`; it becomes the end of the file URL. Default `file`. Files uploaded on the page keep their own names. */
+            /** @description Name for the direct upload, e.g. `launch.mp4`: the end of the file URL. Default `file`. Page uploads keep their own names. */
             fileName?: string;
+            /** @description Bytes you will PUT; send it when you make several links */
+            sizeBytes?: number;
         };
         MediaUploadLimits: {
             /** @description Most files the upload page accepts */
             maxFiles: number;
-            /** @description Largest file, in bytes */
+            /** @description Largest file `uploadUrl` takes, in bytes */
             maxSizeBytes: number;
             /** @description Accepted MIME types. Per-platform limits are in platforms_list. */
             mimeTypes: string[];
@@ -7178,7 +7180,8 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "fileName": "launch.mp4"
+                 *       "fileName": "launch.mp4",
+                 *       "sizeBytes": 18350112
                  *     }
                  */
                 "application/json": components["schemas"]["CreateMediaUploadRequest"];
@@ -7219,7 +7222,7 @@ export interface operations {
                      *       },
                      *       "limits": {
                      *         "maxFiles": 35,
-                     *         "maxSizeBytes": 209715200,
+                     *         "maxSizeBytes": 18350112,
                      *         "mimeTypes": [
                      *           "image/jpeg",
                      *           "image/png",
@@ -7363,7 +7366,8 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "fileName": "launch.mp4"
+                 *       "fileName": "launch.mp4",
+                 *       "sizeBytes": 18350112
                  *     }
                  */
                 "application/json": components["schemas"]["CreateMediaUploadRequest"];
@@ -7405,7 +7409,7 @@ export interface operations {
                      *       },
                      *       "limits": {
                      *         "maxFiles": 35,
-                     *         "maxSizeBytes": 209715200,
+                     *         "maxSizeBytes": 18350112,
                      *         "mimeTypes": [
                      *           "image/jpeg",
                      *           "image/png",
