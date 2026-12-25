@@ -1028,13 +1028,13 @@ export interface components {
                 /** @description Overrides the post's `firstComment`; `""` for none. */
                 firstComment?: string;
                 /**
-                 * @description Where the post appears; allowed values per media in `placements` (GET /api/platforms). Default: one image is `feed`, 2+ images are `carousel`, one video is `reel`. A `story` disappears after 24 hours.
+                 * @description Where the post appears; allowed values per media in `placements` (GET /api/platforms). Default: one image `feed`, 2+ items `carousel`, one video `reel`. A `story` disappears after 24 hours.
                  * @enum {string}
                  */
                 placement?: "feed" | "story" | "reel" | "carousel";
                 /** @description Up to 3 collaborators, invited to show the post on their profiles. Not on stories. */
                 collaborators?: string[];
-                /** @description People tagged, up to 20 per media item (`mediaIndex`, default 0). `x`, `y` (0-1 from top left) required on images, optional on stories, none on reels. */
+                /** @description People tagged, up to 20 per media item (`mediaIndex`, default 0). `x`, `y` (0-1 from top left) required on images, optional on stories, none on other videos. */
                 userTags?: {
                     /** @description Username, without @ */
                     username: string;
@@ -1226,13 +1226,13 @@ export interface components {
                 /** @description Overrides the post's `firstComment`; `""` for none. */
                 firstComment?: string;
                 /**
-                 * @description Where the post appears; allowed values per media in `placements` (GET /api/platforms). Default: one image is `feed`, 2+ images are `carousel`, one video is `reel`. A `story` disappears after 24 hours.
+                 * @description Where the post appears; allowed values per media in `placements` (GET /api/platforms). Default: one image `feed`, 2+ items `carousel`, one video `reel`. A `story` disappears after 24 hours.
                  * @enum {string}
                  */
                 placement?: "feed" | "story" | "reel" | "carousel";
                 /** @description Up to 3 collaborators, invited to show the post on their profiles. Not on stories. */
                 collaborators?: string[];
-                /** @description People tagged, up to 20 per media item (`mediaIndex`, default 0). `x`, `y` (0-1 from top left) required on images, optional on stories, none on reels. */
+                /** @description People tagged, up to 20 per media item (`mediaIndex`, default 0). `x`, `y` (0-1 from top left) required on images, optional on stories, none on other videos. */
                 userTags?: {
                     /** @description Username, without @ */
                     username: string;
@@ -1554,7 +1554,7 @@ export interface components {
                     } | null;
                 }[];
             };
-            /** @description Placement choices by media shape, or null when the platform has no placements */
+            /** @description Placement choices by media shape (`mixed`: images and videos), or null when the platform has no placements */
             placements: {
                 values: string[];
                 byMediaShape: {
@@ -1562,12 +1562,16 @@ export interface components {
                     "single-image": string[];
                     "multi-image": string[];
                     "single-video": string[];
+                    "multi-video": string[];
+                    mixed: string[];
                 };
                 defaultByMediaShape: {
                     none: string | null;
                     "single-image": string | null;
                     "multi-image": string | null;
                     "single-video": string | null;
+                    "multi-video": string | null;
+                    mixed: string | null;
                 };
             } | null;
             /** @description JSON Schema of `options.<platform>` */
